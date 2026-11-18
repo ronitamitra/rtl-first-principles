@@ -1,0 +1,12 @@
+# Copyrighted / third-party source material — never commit
+sources/
+
+# Simulation artifacts
+*.vvp
+*.vcd
+*.fst
+sim/build/
+
+# OS / editor
+.DS_Store
+.vscode/
