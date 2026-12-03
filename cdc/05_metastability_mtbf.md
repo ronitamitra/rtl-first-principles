@@ -1,0 +1,146 @@
+# 05 — Metastability and MTBF
+
+> **Status:** draft for review · **Prerequisites:** [01 — Clock sources](01_clock_sources.md) · **Code:** [`tools/mtbf.py`](../tools/mtbf.py)
+
+Every flop that samples an asynchronous signal goes metastable some of the time. No design technique
+prevents this: the data edge drifts through every phase of the capture clock (chapter 1), so sooner
+or later it lands inside the capture window. CDC design therefore does not try to avoid
+metastability. It makes an unresolved value reaching downstream logic so rare that it never happens
+in the product's lifetime, across every chip shipped. The measure is the mean time between failures
+(MTBF). This note derives it, computes it for real operating points, and lists the levers that move
+it, along with what each lever costs.
+
+## 5.1 Why a flop can hang
+
+A flop stores its value in a loop of two inverters. The loop has two stable states (Q = 0 and Q = 1)
+and one unstable balance point, where both nodes sit at V_DD/2. When D changes inside the setup/hold
+window, the closing clock edge leaves the loop near that balance point, offset from it by a small
+voltage ΔV₀. The loop's gain then amplifies the offset exponentially:
+
+**ΔV(t) = ΔV₀ · e^(t/τ)**
+
+Here τ, the resolution time constant, is set by the loop's capacitance and transistor gain. It is a
+property of the cell, process, voltage and temperature.
+
+![Cross-coupled inverters and resolution trajectories for different starting offsets](figures/ch05_resolution.svg)
+
+The time to resolve grows with ln(1/ΔV₀): every 10× smaller offset adds about 2.3 τ. A data edge
+arbitrarily close to the clock edge produces an arbitrarily small ΔV₀, so **resolution time has no
+upper bound.** The output finally settles to 0 or 1. Which one is not predictable, and both are
+legal outcomes.
+
+## 5.2 Probability that the output is still unresolved
+
+The data edge is equally likely to land anywhere inside the window, so ΔV₀ is spread evenly near
+zero. Combined with the exponential growth, this gives the probability that the flop is still
+unresolved after waiting a time t_r:
+
+**P(unresolved after t_r) = e^(−t_r/τ)**
+
+![Probability still unresolved vs resolution time, with three operating points](figures/ch05_probability.svg)
+
+Waiting is the only cure, and it works fast. Each τ of extra time divides the probability by e, and
+each 2.3 τ divides it by 10. The three marked points are the operating points computed in §5.5.
+
+## 5.3 How often the first flop goes metastable
+
+A capture edge drives the flop metastable when a data transition falls inside its metastability
+window T_W. With transitions arriving at f_data per second and capture edges at f_clk per second:
+
+**Rate of metastable events = T_W · f_clk · f_data**
+
+T_W is an effective aperture, measured when the cell is characterized, and it is a few tens of
+picoseconds or less. It is much smaller than the library setup + hold time, which includes
+margin. Using setup + hold for T_W overstates the event rate.
+
+f_data counts **every** transition on the crossing wire, glitches included. Combinational logic in
+front of the first flop can toggle several times per source cycle, multiplying f_data. This is the
+reason a crossing must leave the source domain directly from a flop (chapter 6).
+
+## 5.4 MTBF of a synchronizer
+
+A synchronizer gives the first flop time to resolve before anything else reads it. In a 2-flop
+synchronizer (2FF), FF1 samples the asynchronous signal, and FF2 samples FF1 one clock period later:
+
+![2-flop synchronizer and its resolution-time budget](figures/ch05_sync_budget.svg)
+
+FF1's output must settle before FF2's setup window. The time it gets is the resolution budget:
+
+**t_r = T_clk − t_cq − t_setup**
+
+Each additional stage adds another (T_clk − t_cq − t_setup). Any wire or logic delay between the
+stages is subtracted. A failure is a metastable event (§5.3) that is still unresolved after t_r
+(§5.2):
+
+**MTBF = e^(t_r/τ) / (T_W · f_clk · f_data)**
+
+The numerator is exponential in t_r/τ. The denominator is only linear in the frequencies. Resolution
+time and τ dominate the result.
+
+## 5.5 Numbers at real operating points
+
+Parameters (illustrative, typical of recent nodes): τ = 10 ps at nominal voltage, and 20 ps at the
+low-voltage DVFS corner. T_W = 20 ps, t_cq + t_setup = 60 ps, f_data = 50 MHz. The fleet is an AI
+cluster of 10,000 chips with 1,000 synchronizers each. The fleet MTBF is the single-synchronizer
+MTBF divided by 10⁷, because the failure rates of independent synchronizers add.
+
+| f_clk | Stages | Corner | t_r | t_r / τ | MTBF, one synchronizer | MTBF, whole fleet |
+|---|---|---|---|---|---|---|
+| 1 GHz | 2FF | nominal | 940 ps | 94.0 | 2.1e+27 years | 2.1e+20 years |
+| 1 GHz | 2FF | low voltage | 940 ps | 47.0 | 8.2e+06 years | 298.8 days |
+| 1 GHz | 3FF | low voltage | 1880 ps | 94.0 | 2.1e+27 years | 2.1e+20 years |
+| 3 GHz | 2FF | nominal | 273 ps | 27.3 | 2.9 days | 0.025 s |
+| 3 GHz | 3FF | nominal | 547 ps | 54.7 | 5.8e+09 years | 582.4 years |
+
+Generated by `python3 tools/mtbf.py`. Pass `--tau`, `--t-w`, `--f-data`, `--chips` and so on to use your
+library's values.
+
+- **The voltage corner decides.** A 2FF at 1 GHz looks infinitely safe at nominal voltage. At the
+  low-voltage corner τ doubles, the exponent halves, and the fleet sees a failure every ~10 months.
+- **Frequency decides through t_r, not through the denominator.** At 3 GHz the period shrinks to
+  333 ps, t_r falls to 27 τ, and a 2FF fails within days on a single chip.
+- **One more stage restores margin.** It adds a full period to t_r, which multiplies MTBF by
+  roughly e^(T/τ).
+- **The fleet is the unit of sign-off.** A per-synchronizer MTBF of 8 million years is not enough
+  when 10 million synchronizers run in parallel.
+
+## 5.6 Levers and their cost
+
+| Lever | Effect on MTBF | Timing | Power | Area |
+|---|---|---|---|---|
+| Add a synchronizer stage | ×e^((T−t_cq−t_su)/τ) | +1 cycle latency | +1 flop per bit, clock load | +1 flop per bit |
+| Use a library synchronizer cell | Smaller τ and T_W (high-gain loop) | None | Slightly higher | Larger cell |
+| Place stages adjacent, nothing between them | Keeps the full t_r | Placement constraint | None | None |
+| Register the signal in the source domain | Lowers f_data (removes glitches) | +1 source cycle | +1 flop | +1 flop |
+| Faster (low-Vt) devices for synchronizer flops | Smaller τ | None | More leakage | None |
+| Keep scan and reset muxes out of the stage-to-stage path | Keeps t_r and τ | DFT handled around the cell | None | None |
+
+Every lever except the added stage keeps latency unchanged. Stage count is the main decision, and
+it is made per crossing from the receiving clock frequency and the worst corner.
+
+FF1 can settle to either the old or the new value. The synchronized signal therefore arrives one
+cycle earlier or later from one event to the next. Downstream logic must tolerate that ±1-cycle
+uncertainty (chapters 4 and 6).
+
+## 5.7 Project hook: MTBF sign-off
+
+1. Take τ and T_W for the synchronizer cell from the library characterization, at the worst corner:
+   slow process, lowest DVFS voltage, worst-case temperature.
+2. For each crossing, take the maximum f_clk at that voltage and the maximum transition rate f_data.
+3. Compute t_r = (N − 1)(T_clk − t_cq − t_setup − t_wire).
+4. Compute the MTBF per synchronizer, add the failure rates of all synchronizers on the chip, and
+   multiply the rate by the number of chips shipped.
+5. Choose N per crossing so that the fleet MTBF stays well beyond the product's lifetime.
+6. Make implementation keep the assumptions: use synchronizer cells, set don't-touch, place the
+   stages adjacent, and bound the delay between them (chapters 6 and 3A).
+
+---
+
+## Key takeaways
+
+- Metastability cannot be prevented on an asynchronous crossing. The design goal is an MTBF far beyond the product lifetime, at fleet scale.
+- A metastable flop resolves exponentially with time constant τ: P(unresolved after t_r) = e^(−t_r/τ). Its resolution time has no upper bound.
+- MTBF = e^(t_r/τ) / (T_W · f_clk · f_data). Resolution time and τ dominate; frequencies enter only linearly, except through t_r.
+- T_W is a characterized aperture of picoseconds, not setup + hold. f_data counts glitches, so a crossing must come straight from a flop.
+- Sign off at the worst corner (low voltage doubles τ) and across the fleet (rates of all synchronizers on all chips add).
+- An extra stage multiplies MTBF by about e^(T/τ) at the cost of one cycle of latency. The other levers (sync cells, placement, registered source) cost no latency.

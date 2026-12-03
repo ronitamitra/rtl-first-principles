@@ -10,3 +10,6 @@ sim/build/
 # OS / editor
 .DS_Store
 .vscode/
+
+# Python bytecode
+__pycache__/

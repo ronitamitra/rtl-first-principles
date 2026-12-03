@@ -19,7 +19,7 @@ CDC design handles that in three steps:
 | 03 · Dividers, enables, gating | Clock enable vs ICG vs divider cost; glitch-free clock mux | Glitch-free clock mux + testbench | Planned |
 | 03A · Timing window and STA | Setup/hold window; how STA times clock pairs; clock groups; false path vs max-delay | SDC examples | Planned |
 | 04 · CDC failure modes | Data loss, duplication, incoherence, reconvergence; why RTL simulation misses them | Failing testbench | Planned |
-| 05 · Metastability and MTBF | How a flop resolves; MTBF formula; 2FF vs 3FF in numbers | MTBF script | Next |
+| [05 · Metastability and MTBF](05_metastability_mtbf.md) | How a flop resolves; MTBF formula; 2FF vs 3FF in numbers | [MTBF script](../tools/mtbf.py) | Draft |
 | 06 · Synchronizers | 2FF/3FF design rules; synchronizer cells; placement | 2FF/3FF synchronizer + testbench | Planned |
 | 07 · Single-bit crossings | Level, pulse and toggle synchronizers; req/ack handshake | Pulse sync, handshake + testbench | Planned |
 | 08 · Multi-bit crossings | Reconvergence; consolidation; MCP; mux-recirculation; Gray codes | MCP, mux sync, Gray counter + testbench | Planned |
