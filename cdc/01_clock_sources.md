@@ -1,0 +1,175 @@
+# 01 — Why a chip has multiple clock sources
+
+> **Status:** draft for review · **Prerequisites:** none · **Code:** none
+
+The clocking spec of any modern mobile or AI SoC lists dozens—often hundreds—of clocks. In a
+single-clock design, every flop shares one balanced tree and STA closes every register-to-register
+path against a single period. Real silicon breaks that model for four reasons: power budgets,
+external I/O protocols, independent DVFS islands, and die-wide CTS skew. Adding clocks does not
+automatically create a CDC—only clocks without a fixed, bounded phase relationship do. This note
+traces where each clock class originates, which crossings STA can still close, and where CDC
+hardware is mandatory.
+
+## 1.1 Single-clock baseline
+
+A register-to-register path launches on one clock edge and captures on the next. With one clock and
+a balanced tree, the launch-to-capture interval is fixed at one period. STA closes the path by
+proving that data arrives within it.
+
+![Launch and capture edges with a known 10 ns budget](figures/ch01_launch_capture.svg)
+
+The capture flop samples D across a window, not at an instant. D must be stable for the setup time
+before the edge and for the hold time after it. Data that settles before the window is captured.
+Data that changes after the window is captured on the next edge. Data that changes inside the window
+drives the flop metastable: Q hangs between 0 and 1 for an unbounded time, then resolves to either
+value (chapter 5).
+
+![Three cases: data changes before, inside and after the setup/hold window](figures/ch01_setup_hold.svg)
+
+STA keeps data transitions out of that window on every path. It can do so only when it knows where
+the capture edge sits relative to the launch edge.
+
+## 1.2 Phase relationship: the CDC test
+
+Frequency sets how often edges occur. Phase sets where one clock's edges sit relative to another's.
+Measure phase as the offset from each capture-clock edge (`clk_b`) back to the most recent
+launch-clock edge (`clk_a`):
+
+![Offset between clk_a and clk_b edges for derived, same-PLL and two-crystal clocks](figures/ch01_phase.svg)
+
+- **Constant offset** (a clock and its ÷4): STA closes against one known interval.
+- **Repeating set of offsets** (200 MHz and 300 MHz from one PLL): STA expands both waveforms over
+  their common period (10 ns here) and checks every launch/capture edge pair inside it. The pattern
+  repeats after that, so the tightest pair found is the tightest pair for good.
+- **Drifting offset** (two crystals): the offset sweeps through every value, including the capture
+  flop's setup/hold window. No interval exists to close against.
+
+Clocks in the first two classes are synchronous, whatever their frequency ratio. Clocks in the third
+class are asynchronous, and every path between them is a clock domain crossing (CDC). A CDC must be
+handled with synchronizing hardware, not timing closure. Raising the capture frequency does not help:
+more capture edges means more edges that land in the window.
+
+## 1.3 Power budgets: derived clocks, gating and the always-on clock
+
+Dynamic power scales with switching frequency (P = αCV²f). Within a fixed-frequency subsystem, one
+system PLL feeds every block at the lowest rate it needs: the interconnect at 800 MHz, the peripheral
+bus at 200 MHz, low-speed peripherals at 50 MHz. Three mechanisms lower the effective rate without
+leaving that PLL's phase family:
+
+![Clock enable, ICG and divider, with waveforms](figures/ch01_enable_icg_divider.svg)
+
+- **Clock enable (a):** a recirculating mux holds the flop's value while `en = 0`. The clock pin still
+  toggles every cycle; only the data stops.
+- **ICG (b):** synthesis maps enables onto integrated clock-gating cells, which stop the clock to a
+  whole register bank. The latch samples `en` while `clk` is low, so the gated clock carries only full
+  pulses. A bare AND gate truncates a pulse whenever `en` changes during the high phase.
+- **Divider (c):** a ÷N circuit creates a generated clock with its own tree. CTS balances it against the
+  source clock, and STA times paths between the two using the known ratio.
+
+All three stay synchronous to the PLL. Chapter 3 compares their timing, power and DFT cost.
+
+Sleep power requires the opposite: stop the main crystal and PLL altogether. The logic that must keep
+running, the real-time clock (RTC) and the wake-up controller, moves to an always-on (AON) domain on
+a separate 32.768 kHz crystal. That frequency is 2¹⁵ Hz, so a 15-bit counter overflows once per second.
+A divided clock cannot serve this role because it stops with its source. The AON clock is
+asynchronous to every main-domain clock. Wake requests, PLL lock and RTC values cross between the two
+in both directions.
+
+## 1.4 External I/O protocols
+
+An interface protocol fixes the clock of the data it delivers. A camera sensor transmits pixels with a
+source-synchronous pixel clock generated from its own crystal. Only `pix_clk` has a fixed phase
+relationship to the pixel data, so the capture flops run on `pix_clk`. The pixels then cross into
+the system domain through an asynchronous FIFO (chapter 9).
+
+Serial links such as PCIe, USB and Ethernet carry no clock wire. The PHY recovers a clock from data
+transitions (clock and data recovery, CDR). That recovered clock tracks the link partner's crystal,
+so it is asynchronous to the SoC, and it can stop or jump during link training.
+
+## 1.5 Independent DVFS islands
+
+Dynamic voltage and frequency scaling (DVFS) lowers voltage and frequency together to track the
+workload, since power falls with V²·f. Each cluster with its own workload (CPU, GPU, NPU) gets its own
+PLL and supply rail, so it can scale without disturbing the rest. The PLLs may share a reference
+crystal, but their outputs carry no fixed phase relationship. Each PLL locks through its own feedback
+loop, so its output phase is neither controlled nor balanced against the other PLLs. Every DVFS change
+also relocks the PLL at a new frequency and phase, so the ratio between islands keeps changing. Every boundary between DVFS islands is therefore designed as asynchronous, typically
+with asynchronous FIFOs in the interconnect bridges. Where the supply rails differ, the same
+boundaries also get level shifters (chapter 12).
+
+## 1.6 Die-wide CTS skew
+
+A reticle-scale die (about 20 × 20 mm) cannot afford one balanced GHz clock tree. The buffering costs
+power, and on-chip variation (OCV) still leaves skew larger than the timing margin. Instead, CTS
+balances each tile's tree locally. Two tiles can run at the same frequency from the same PLL, yet the
+offset between their edges is unknown and drifts with voltage and temperature. Tile boundaries are
+therefore designed as crossings. This is the globally asynchronous, locally synchronous (GALS)
+pattern. Same frequency does not mean synchronous.
+
+## 1.7 Muxed clocks: one source at a time
+
+Every clocking spec also contains clock muxes, which select one source at a time for the same logic:
+
+- **PLL bypass:** the reference clock runs the logic at boot, until the PLL locks.
+- **Functional vs scan clock:** test mode replaces the functional clock with a slow scan clock.
+- **DVFS fallback:** a block switches to a backup clock while its PLL relocks.
+
+The two inputs of a mux never clock the same path at the same time. They are mutually exclusive, not
+a crossing. STA analyses each selection separately, and the constraints declare the pair exclusive.
+The switch itself must not produce a glitch or a short pulse on the output clock (glitch-free clock
+mux, chapter 3).
+
+## 1.8 Classifying a clock pair
+
+Apply these questions, in order, to every pair of clocks in a clocking spec. The first answer that
+matches decides the class.
+
+| # | Question | If the answer is… | Class |
+|---|---|---|---|
+| 1 | Can both clocks run the same logic at the same time? | No (a mux selects one) | **Exclusive**: not a crossing |
+| 2 | Is one derived from the other (divider, enable, gate), or are both fixed-ratio outputs of one PLL? | No | **Asynchronous**: CDC |
+| 3 | Does the ratio stay fixed at runtime? | No (independent DVFS) | **Asynchronous**: CDC |
+| 4 | Does CTS balance both clocks as one tree? | No (separate tiles, GALS) | **Asynchronous**: CDC |
+| — | All checks pass | — | **Synchronous**: STA closes it |
+
+Each class becomes one kind of timing constraint (SDC). For the clock map in §1.9:
+
+```tcl
+# Synchronous: describe the relationship so STA times it
+create_generated_clock -name clk_per -source [get_pins u_pll_sys/clk_out] \
+    -divide_by 4 [get_pins u_div4/clk_out]
+
+# Asynchronous: no phase relationship, so STA must not time these pairs
+set_clock_groups -asynchronous \
+    -group {clk_sys clk_per} -group {clk_cpu} -group {clk_gpu} -group {clk_aon}
+
+# Exclusive: the two mux inputs never clock the same path together
+set_clock_groups -logically_exclusive -group {clk_ref_bypass} -group {clk_pll_sys}
+```
+
+Declaring a pair asynchronous only stops STA from timing it. The crossing still needs synchronizing
+hardware, and its datapath still needs delay limits (chapter 3A).
+
+## 1.9 The SoC clock map
+
+![SoC clock map: sources, PLLs, clock domains and crossings](figures/ch01_soc_map.svg)
+
+One reference crystal feeds four PLLs. The only path STA closes across clocks is the ÷4 peripheral
+bus, because it is derived from the interconnect clock. Every red link is a crossing that needs
+synchronizing hardware and CDC verification:
+
+- DVFS islands ↔ interconnect (§1.5)
+- NPU tile ↔ tile (§1.6)
+- interface clocks → interconnect (§1.4)
+- always-on ↔ peripheral bus (§1.3)
+
+---
+
+## Key takeaways
+
+- STA closes a path only when the launch-to-capture interval is fixed. Data must change outside the capture flop's setup/hold window.
+- A transition inside the window drives the flop metastable: Q hangs between 0 and 1, then resolves to either value.
+- Synchronous means a fixed phase relationship (a constant or repeating offset), at any frequency ratio. Asynchronous means a drifting offset: every path between the clocks is a CDC and needs synchronizing hardware.
+- Clock enables, ICG gating and dividers lower the clock rate inside one phase family, so STA still closes those paths.
+- Four forces create asynchronous clocks: sleep power (the AON clock), external I/O (pixel clocks, CDR), DVFS islands, and die-wide CTS skew (GALS).
+- Classify every clock pair as synchronous (STA closes it), exclusive (a mux, never together) or asynchronous (a CDC). Each class becomes one kind of constraint, and asynchronous pairs still need CDC hardware.

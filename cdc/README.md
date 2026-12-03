@@ -21,13 +21,21 @@ sometimes go metastable, then:
 
 ## Outline
 
-### 1 · Multiple clock sources: SoC vs IP  → `01_clock_sources.md`
-| § | Section | Sources |
-|---|---|---|
-| 1.1 | Why one global clock is impossible: DVFS and power, CTS/OCV skew across a large die, interface clocks (PHY, USB, PCIe) | ● Notes p2–3 |
-| 1.2 | The IP view: core, bus and PHY islands; always-on and gated clocks; functional vs scan clock | ● Notes p3–4 |
-| 1.3 | The SoC view: GALS, IP boundaries treated as async, who owns the synchronizer at a boundary, CDC abstract models | ◐ Notes p5, Syn20-HierCDC ★ |
-| 1.4 | Design rules: one clock per module, clock-prefix naming, dedicated synchronizer modules | ● Cummings08 p36–38 |
+### 1 · Why a chip has multiple clock sources  → [`01_clock_sources.md`](01_clock_sources.md) · **done (v1)**
+| § | Section |
+|---|---|
+| 1.1 | Single-clock baseline: launch/capture, the setup/hold window, metastability (effect only) |
+| 1.2 | Phase relationship: the CDC test (constant / repeating / drifting offset) |
+| 1.3 | Power budgets: clock enable, ICG, divider (synchronous); the always-on clock (asynchronous) |
+| 1.4 | External I/O protocols: source-synchronous pixel clock, CDR recovered clock |
+| 1.5 | Independent DVFS islands: why a shared reference crystal doesn't make PLL outputs synchronous |
+| 1.6 | Die-wide CTS skew: GALS tiles |
+| 1.7 | Muxed clocks: PLL bypass, scan, DVFS fallback (exclusive, not a crossing) |
+| 1.8 | Classifying a clock pair: 4-question checklist → SDC (`generated`, `-asynchronous`, `-logically_exclusive`) |
+| 1.9 | SoC clock map |
+
+Moved out of chapter 1: the IP-vs-SoC ownership of synchronizers goes to ch 10 (hierarchical CDC signoff).
+Mesochronous, plesiochronous and the beat frequency go to ch 2. Enable/ICG/divider cost goes to ch 3.
 
 ### 2 · Synchronous vs asynchronous clocks  → `02_clock_relationships.md`
 | § | Section | Sources |

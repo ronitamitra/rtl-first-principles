@@ -1,41 +1,30 @@
 # NN — Title
 
-> **Status:** stub | draft | reviewed | blog-ready
-> **Prerequisites:** [NN — ...](../path.md)
-> **Code:** `rtl/...sv`, `tb/...sv`
+> **Status:** draft | reviewed · **Prerequisites:** [NN — …](../path.md) · **Code:** `rtl/…`, `tb/…` or none
 
-## 1. Why you care
+<!-- Opening paragraph: the industry fact, the rule, and what this note covers. No meta sentences. -->
 
-<!-- The failure this concept explains or prevents. 3–5 lines. No definitions yet. -->
+## N.1 Section title
 
-## 2. Mechanism
+<!-- State the rule. -->
 
-<!-- Build from the physical fact up. Introduce terms only once they are needed. -->
+![alt text](figures/chNN_name.svg)
 
-## 3. Design consequence
+<!-- Consequence for the design. -->
 
-<!-- The rule this forces on RTL, stated as an instruction. -->
+## N.x Project hook
 
-## 4. Trade-offs
+<!-- Decision procedure, RTL structure, constraint or check the reader applies on a project. -->
 
-| Choice | Timing | Power | Area |
-|---|---|---|---|
-|  |  |  |  |
+---
 
-## 5. How tools see it
+## Key takeaways
 
-- **STA:**
-- **CDC checker:**
-- **Lint / simulation:**
+- 
+- 
+- 
+- 
+- 
 
-## 6. Code
-
-## 7. Interview angles
-
-| Question | Expert one-liner |
-|---|---|
-|  |  |
-
-## 8. References
-
-<!-- Keys from references/<topic>.md -->
+<!-- Before marking done: run the "Definition of done" checklist in STYLE_GUIDE.md.
+     Interview Q&A goes in cdc/interview/NN_<topic>.md, not here. -->
