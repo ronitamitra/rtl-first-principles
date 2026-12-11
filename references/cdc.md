@@ -1,7 +1,8 @@
 # CDC references
 
 Published works the CDC chapters draw on. Keys (for example `[Ginosar11]`) are used in the
-article versions of the chapters. Links were checked on 2026-11-17.
+article versions of the chapters. Links were checked on 2026-11-17
+(Golson14 and Brabec21 on 2026-12-11).
 
 ## Books and papers
 
@@ -11,6 +12,7 @@ article versions of the chapters. Links were checked on 2026-11-17.
 | CMG03 | C. Cummings, D. Mills, S. Golson, *Asynchronous & Synchronous Reset Design Techniques — Part Deux*, SNUG Boston, 2003 — [pdf](https://docenti.ing.unipi.it/~a011468/didattica/SE/Ppt/CummingsSNUG2003Boston_Resets.pdf) |
 | Gangadharan13 | S. Gangadharan, S. Churiwala, *Constraining Designs for Synthesis and Timing Analysis: A Practical Guide to SDC*, Springer, 2013 |
 | Taraate21 | V. Taraate, *ASIC Design and Synthesis: RTL Design Using Verilog*, Springer, 2021 |
+| Golson14 | S. Golson, *Synchronization and Metastability*, SNUG Silicon Valley, 2014 — [pdf](http://trilobyte.com/pdf/golson_snug14.pdf) |
 | Ginosar11 | R. Ginosar, *Metastability and Synchronizers: A Tutorial*, IEEE Design & Test, 2011 — [pdf](https://www.ee.technion.ac.il/~ran/papers/Metastability-and-Synchronizers.IEEEDToct2011.pdf) |
 | Ginosar03 | R. Ginosar, *Fourteen Ways to Fool Your Synchronizer*, ASYNC, 2003 — [pdf](https://webee.technion.ac.il/%7Eran/papers/Sync_Errors_Feb03.pdf) |
 | BeerGinosar14 | S. Beer, R. Ginosar, *Eleven Ways to Boost Your Synchronizer*, 2014 — [pdf](https://webee.technion.ac.il/~ran/papers/ElevenWaysToBoostYourSynchronizer-2014.pdf) |
@@ -55,6 +57,8 @@ article versions of the chapters. Links were checked on 2026-11-17.
 
 | Key | Work |
 |---|---|
+| Brabec21 | T. Brabec, *CDC Timing Constraints*, 2021, CC BY 4.0 — [gist](https://gist.github.com/brabect1/7695ead3d79be47576890bbcd61fe426) |
+| Mohammady23 | A. A. Mohammady, *Clock Domain Crossing*, Parts 1–7 (slide series, LinkedIn: amradelm) |
 | VP-CDC1/2/3 | J. Yu, *Clock Domain Crossing Design*, Parts 1–3, Verilog Pro — [1](https://www.verilogpro.com/clock-domain-crossing-part-1/) · [2](https://www.verilogpro.com/clock-domain-crossing-part-2/) · [3](https://www.verilogpro.com/clock-domain-crossing-design-part-3/) |
 | VP-AFIFO | J. Yu, *Dual-Clock Asynchronous FIFO in SystemVerilog*, Verilog Pro — [html](https://www.verilogpro.com/asynchronous-fifo-design/) |
 | Zip17-CDC | D. Gisselquist, *Some Simple Clock-Domain Crossing Solutions*, ZipCPU — [html](https://zipcpu.com/blog/2017/10/20/cdc.html) |

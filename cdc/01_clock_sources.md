@@ -139,16 +139,21 @@ Each class becomes one kind of timing constraint (SDC). For the clock map in §1
 create_generated_clock -name clk_per -source [get_pins u_pll_sys/clk_out] \
     -divide_by 4 [get_pins u_div4/clk_out]
 
-# Asynchronous: no phase relationship, so STA must not time these pairs
-set_clock_groups -asynchronous \
+# Asynchronous: no phase relationship. -allow_paths keeps the crossings visible to STA
+set_clock_groups -asynchronous -allow_paths \
     -group {clk_sys clk_per} -group {clk_cpu} -group {clk_gpu} -group {clk_aon}
 
 # Exclusive: the two mux inputs never clock the same path together
 set_clock_groups -logically_exclusive -group {clk_ref_bypass} -group {clk_pll_sys}
 ```
 
-Declaring a pair asynchronous only stops STA from timing it. The crossing still needs synchronizing
-hardware, and its datapath still needs delay limits (chapter 3A).
+Declaring a pair asynchronous does not make the crossing safe. It still needs synchronizing hardware,
+and its paths still need delay limits (`set_max_delay`). Without `-allow_paths`, the clock group
+removes every path between the groups from STA and overrides those limits: a 5 ns route on a crossing
+goes unreported. With `-allow_paths`, STA times every crossing, so each one needs its own limit.
+Vivado has no such option; there, crossings that need a limit are left out of the clock group and
+constrained with `set_max_delay -datapath_only`. Chapter 3A covers the choice and chapter 10 the
+limit for each structure.
 
 ## 1.9 The SoC clock map
 
