@@ -1,9 +1,9 @@
 `timescale 1ns/1ps
 // -----------------------------------------------------------------------------
-// Chapter 4: CDC failure modes, reproduced in simulation.
+// Chapter 3: CDC failure modes, reproduced in simulation.
 //
 // Five experiments run side by side. Each pairs a broken crossing with the
-// structure that fixes it (the fixes are explained in chapters 6 to 9):
+// structure that fixes it (the fixes are explained in chapters 4 to 7):
 //
 //   E1  data loss       1-cycle pulse, 400 MHz -> 100 MHz   fix: toggle + edge detect
 //   E2  duplication     1-cycle pulse, 100 MHz -> 400 MHz   fix: edge detect after sync
@@ -17,7 +17,7 @@
 //         resolves to the old or the new value at random when D changes
 //         inside its sampling window.
 //
-// The testbench checks that each count matches chapter 4 and exits non-zero
+// The testbench checks that each count matches chapter 3 and exits non-zero
 // otherwise.
 // -----------------------------------------------------------------------------
 
@@ -49,7 +49,7 @@ module ff_meta #(parameter real WIN = 0.050, parameter integer SEED = 1)
   end
 endmodule
 
-// 2-flop synchronizer (chapter 6) built on the model above.
+// 2-flop synchronizer (chapter 4) built on the model above.
 module sync2 #(parameter integer SEED = 1) (input wire clk, input wire d, output reg q);
   wire m;
   ff_meta #(.SEED(SEED)) u_ff1 (.clk(clk), .d(d), .q(m));
@@ -254,9 +254,9 @@ module tb_cdc_failures;
     wait (e1_sent == N && e2_sent == N && e3_steps == N && e4_flips == N && e5_swaps == N);
     #200;
 `ifdef PHYS
-    $display("\n=== Chapter 4 failure modes: PHYS build (routing skew + metastability model) ===");
+    $display("\n=== Chapter 3 failure modes: PHYS build (routing skew + metastability model) ===");
 `else
-    $display("\n=== Chapter 4 failure modes: RTL build (zero delay) ===");
+    $display("\n=== Chapter 3 failure modes: RTL build (zero delay) ===");
 `endif
     $display("  %-42s %-20s %-20s", "experiment", "broken", "fixed");
     $display("  %-42s %-20s %-20s", "E1 pulse 400->100 MHz: events received",
@@ -288,7 +288,7 @@ module tb_cdc_failures;
     expect_eq("E4 two syncs", e4_split, 0);
     expect_eq("E5 comb", e5_idle_comb, 0);
 `endif
-    if (errors == 0) $display("  CHECK PASS: results match chapter 4\n");
+    if (errors == 0) $display("  CHECK PASS: results match chapter 3\n");
     else begin $display("  CHECK FAIL: %0d mismatches\n", errors); $fatal(1); end
     $finish;
   end

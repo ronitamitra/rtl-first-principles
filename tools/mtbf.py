@@ -4,7 +4,7 @@
     MTBF = exp(t_r / tau) / (T_W * f_clk * f_data)
     t_r  = (stages - 1) * (T_clk - t_cq - t_su)      resolution time, no logic between stages
 
-Run:  python3 tools/mtbf.py            prints the chapter-5 table
+Run:  python3 tools/mtbf.py            prints the chapter-2 table
       python3 tools/mtbf.py --help     shows how to try your own numbers
 
 The default parameters are illustrative, not a library's data. Use the tau and T_W from your

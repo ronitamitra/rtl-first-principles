@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the chapter-5 figures.  Run: python3 tools/figs_ch05.py -> cdc/figures/ch05_*.svg"""
+"""Generate the chapter-2 figures.  Run: python3 tools/figs_ch02.py -> cdc/figures/ch02_*.svg"""
 import math
 import os
 import sys
@@ -157,9 +157,9 @@ def fig_sync_budget():
 def main():
     os.makedirs(OUT, exist_ok=True)
     figs = {
-        "ch05_resolution.svg": fig_resolution(),
-        "ch05_probability.svg": fig_probability(),
-        "ch05_sync_budget.svg": fig_sync_budget(),
+        "ch02_resolution.svg": fig_resolution(),
+        "ch02_probability.svg": fig_probability(),
+        "ch02_sync_budget.svg": fig_sync_budget(),
     }
     for name, s in figs.items():
         with open(os.path.join(OUT, name), "w") as f:

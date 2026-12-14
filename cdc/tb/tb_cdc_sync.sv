@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // -----------------------------------------------------------------------------
-// Chapter 6: what the synchronizer stages buy, measured.
+// Chapter 4: what the synchronizer stages buy, measured.
 //
 // Two builds (see sim/Makefile):
 //   RTL   cdc/rtl/cdc_sync_ff.sv, a plain flop: no metastability exists.
@@ -13,7 +13,7 @@
 //   E2  FF1 -> 0.4 ns of logic -> next flop: the same, with t_r cut by 0.4 ns.
 //   E3  2FF on a slow level: latency is 2 or 3 destination edges, never other.
 //
-// In the META build every count is checked against the chapter-5 formula
+// In the META build every count is checked against the chapter-2 formula
 //   failures = events_at_previous_stage * exp(-t_r / tau),  t_r = T - t_cq - T_W - t_logic
 // within a Poisson tolerance. The build exits non-zero on a mismatch.
 // -----------------------------------------------------------------------------
@@ -116,7 +116,7 @@ module tb_cdc_sync;
     m1 = u_cdc_e1.g_stage[0].u_ff.n_meta - m1_0; m2 = u_cdc_e1.g_stage[1].u_ff.n_meta - m2_0;
     m3 = u_cdc_e1.g_stage[2].u_ff.n_meta - m3_0; b1 = u_e2_ff1.n_meta - b1_0;
     b2 = u_e2_ff2.n_meta - b2_0;
-    $display("\n=== Chapter 6 synchronizer: META build (tau %0.0f ps, T_W %0.0f ps, 1 GHz, %0d cycles) ===",
+    $display("\n=== Chapter 4 synchronizer: META build (tau %0.0f ps, T_W %0.0f ps, 1 GHz, %0d cycles) ===",
              TAU*1000, T_W*1000, CYCLES);
     $display("  %-46s %10s %12s", "metastable events", "measured", "formula");
     $display("  %-46s %10d %12.1f", "E1 FF1 (data edge inside the window)", m1, n_win);
@@ -134,7 +134,7 @@ module tb_cdc_sync;
       errors = errors + 1; $display("  MISMATCH E3: %0d late or lost changes without an FF2 event", lat_other);
     end
 `else
-    $display("\n=== Chapter 6 synchronizer: RTL build (zero delay, plain flops) ===");
+    $display("\n=== Chapter 4 synchronizer: RTL build (zero delay, plain flops) ===");
     $display("  E3 2FF latency in destination edges: 2 = %0d, 3 = %0d, other = %0d (of %0d changes)",
              lat2, lat3, lat_other, lvl_changes);
     $display("  (no metastability exists in this build: E1 and E2 have nothing to count)");
@@ -142,7 +142,7 @@ module tb_cdc_sync;
     check_eq("E3 latency 3", lat3, 0);
     check_eq("E3 latency other", lat_other, 0);
 `endif
-    if (errors == 0) $display("  CHECK PASS: results match chapter 6\n");
+    if (errors == 0) $display("  CHECK PASS: results match chapter 4\n");
     else begin $display("  CHECK FAIL: %0d mismatches\n", errors); $fatal(1); end
     $finish;
   end

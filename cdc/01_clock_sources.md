@@ -22,7 +22,7 @@ The capture flop samples D across a window, not at an instant. D must be stable 
 before the edge and for the hold time after it. Data that settles before the window is captured.
 Data that changes after the window is captured on the next edge. Data that changes inside the window
 drives the flop metastable: Q hangs between 0 and 1 for an unbounded time, then resolves to either
-value (chapter 5).
+value (chapter 2).
 
 ![Three cases: data changes before, inside and after the setup/hold window](figures/ch01_setup_hold.svg)
 
@@ -66,7 +66,7 @@ leaving that PLL's phase family:
 - **Divider (c):** a ÷N circuit creates a generated clock with its own tree. CTS balances it against the
   source clock, and STA times paths between the two using the known ratio.
 
-All three stay synchronous to the PLL. Chapter 3 compares their timing, power and DFT cost.
+All three stay synchronous to the PLL. The Low-power RTL series compares their timing, power and DFT cost.
 
 Sleep power requires the opposite: stop the main crystal and PLL altogether. The logic that must keep
 running, the real-time clock (RTC) and the wake-up controller, moves to an always-on (AON) domain on
@@ -80,7 +80,7 @@ in both directions.
 An interface protocol fixes the clock of the data it delivers. A camera sensor transmits pixels with a
 source-synchronous pixel clock generated from its own crystal. Only `pix_clk` has a fixed phase
 relationship to the pixel data, so the capture flops run on `pix_clk`. The pixels then cross into
-the system domain through an asynchronous FIFO (chapter 9).
+the system domain through an asynchronous FIFO (chapter 7).
 
 Serial links such as PCIe, USB and Ethernet carry no clock wire. The PHY recovers a clock from data
 transitions (clock and data recovery, CDR). That recovered clock tracks the link partner's crystal,
@@ -95,7 +95,7 @@ crystal, but their outputs carry no fixed phase relationship. Each PLL locks thr
 loop, so its output phase is neither controlled nor balanced against the other PLLs. Every DVFS change
 also relocks the PLL at a new frequency and phase, so the ratio between islands keeps changing. Every boundary between DVFS islands is therefore designed as asynchronous, typically
 with asynchronous FIFOs in the interconnect bridges. Where the supply rails differ, the same
-boundaries also get level shifters (chapter 12).
+boundaries also get level shifters (Low-power RTL series).
 
 ## 1.6 Die-wide CTS skew
 
@@ -117,7 +117,7 @@ Every clocking spec also contains clock muxes, which select one source at a time
 The two inputs of a mux never clock the same path at the same time. They are mutually exclusive, not
 a crossing. STA analyses each selection separately, and the constraints declare the pair exclusive.
 The switch itself must not produce a glitch or a short pulse on the output clock (glitch-free clock
-mux, chapter 3).
+mux, Low-power RTL series).
 
 ## 1.8 Classifying a clock pair
 
@@ -152,8 +152,8 @@ and its paths still need delay limits (`set_max_delay`). Without `-allow_paths`,
 removes every path between the groups from STA and overrides those limits: a 5 ns route on a crossing
 goes unreported. With `-allow_paths`, STA times every crossing, so each one needs its own limit.
 Vivado has no such option; there, crossings that need a limit are left out of the clock group and
-constrained with `set_max_delay -datapath_only`. Chapter 3A covers the choice and chapter 10 the
-limit for each structure.
+constrained with `set_max_delay -datapath_only`. Chapter 9 covers the choice and the limit for
+each structure.
 
 ## 1.9 The SoC clock map
 

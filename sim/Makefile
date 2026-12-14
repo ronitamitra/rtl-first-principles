@@ -8,39 +8,39 @@ BUILD    := build
 RTL      := ../cdc/rtl
 TB       := ../cdc/tb
 
-.PHONY: all list ch04 ch04-rtl ch04-phys ch06 ch06-rtl ch06-meta lint clean
+.PHONY: all list ch03 ch03-rtl ch03-phys ch04 ch04-rtl ch04-meta lint clean
 
-all: ch04 ch06 lint
+all: ch03 ch04 lint
 
 list:
-	@echo "ch04   Chapter 4: CDC failure modes, zero-delay RTL vs physical model"
-	@echo "ch06   Chapter 6: synchronizer, plain RTL vs metastability model (~15 s)"
+	@echo "ch03   Chapter 3: CDC failure modes, zero-delay RTL vs physical model"
+	@echo "ch04   Chapter 4: synchronizer, plain RTL vs metastability model (~15 s)"
 	@echo "lint   Yosys synthesis check of cdc/rtl (structure asserted)"
 	@echo "all    everything above"
 
-# Chapter 4: CDC failure modes, zero-delay RTL vs physical model
-ch04: ch04-rtl ch04-phys
+# Chapter 3: CDC failure modes, zero-delay RTL vs physical model
+ch03: ch03-rtl ch03-phys
+
+ch03-rtl: | $(BUILD)
+	$(IVERILOG) $(FLAGS) -o $(BUILD)/ch03_rtl.vvp $(TB)/tb_cdc_failures.sv
+	$(VVP) -n $(BUILD)/ch03_rtl.vvp
+
+ch03-phys: | $(BUILD)
+	$(IVERILOG) $(FLAGS) -DPHYS -o $(BUILD)/ch03_phys.vvp $(TB)/tb_cdc_failures.sv
+	$(VVP) -n $(BUILD)/ch03_phys.vvp
+
+# Chapter 4: the stage flop is swapped by file list, as a library cell would be
+ch04: ch04-rtl ch04-meta
 
 ch04-rtl: | $(BUILD)
-	$(IVERILOG) $(FLAGS) -o $(BUILD)/ch04_rtl.vvp $(TB)/tb_cdc_failures.sv
+	$(IVERILOG) $(FLAGS) -o $(BUILD)/ch04_rtl.vvp \
+	  $(RTL)/cdc_sync.sv $(RTL)/cdc_sync_ff.sv $(TB)/tb_cdc_sync.sv
 	$(VVP) -n $(BUILD)/ch04_rtl.vvp
 
-ch04-phys: | $(BUILD)
-	$(IVERILOG) $(FLAGS) -DPHYS -o $(BUILD)/ch04_phys.vvp $(TB)/tb_cdc_failures.sv
-	$(VVP) -n $(BUILD)/ch04_phys.vvp
-
-# Chapter 6: the stage flop is swapped by file list, as a library cell would be
-ch06: ch06-rtl ch06-meta
-
-ch06-rtl: | $(BUILD)
-	$(IVERILOG) $(FLAGS) -o $(BUILD)/ch06_rtl.vvp \
-	  $(RTL)/cdc_sync.sv $(RTL)/cdc_sync_ff.sv $(TB)/tb_cdc_sync.sv
-	$(VVP) -n $(BUILD)/ch06_rtl.vvp
-
-ch06-meta: | $(BUILD)
-	$(IVERILOG) $(FLAGS) -DMETA_MODEL -o $(BUILD)/ch06_meta.vvp \
+ch04-meta: | $(BUILD)
+	$(IVERILOG) $(FLAGS) -DMETA_MODEL -o $(BUILD)/ch04_meta.vvp \
 	  $(RTL)/cdc_sync.sv $(TB)/cdc_sync_ff_model.sv $(TB)/tb_cdc_sync.sv
-	$(VVP) -n $(BUILD)/ch06_meta.vvp
+	$(VVP) -n $(BUILD)/ch04_meta.vvp
 
 lint:
 	$(YOSYS) -q -p 'read_verilog -sv $(RTL)/cdc_sync_ff.sv $(RTL)/cdc_sync.sv; \

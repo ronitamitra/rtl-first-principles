@@ -1,6 +1,6 @@
-# 06 — Synchronizers
+# 04 — Synchronizers
 
-> **Status:** draft for review · **Prerequisites:** [04 — CDC failure modes](04_failure_modes.md), [05 — Metastability and MTBF](05_metastability_mtbf.md) · **Code:** [`cdc/rtl/cdc_sync.sv`](rtl/cdc_sync.sv), [`cdc/tb/tb_cdc_sync.sv`](tb/tb_cdc_sync.sv), run with `make -C sim ch06`
+> **Status:** draft for review · **Prerequisites:** [02 — Metastability and MTBF](02_metastability_mtbf.md), [03 — CDC failure modes](03_failure_modes.md) · **Code:** [`cdc/rtl/cdc_sync.sv`](rtl/cdc_sync.sv), [`cdc/tb/tb_cdc_sync.sv`](tb/tb_cdc_sync.sv), run with `make -C sim ch04`
 
 Every single-bit asynchronous crossing on an SoC lands on a synchronizer: a chain of N flops in the
 destination domain with nothing between them. It is the smallest CDC structure, and every larger one
@@ -8,13 +8,13 @@ destination domain with nothing between them. It is the smallest CDC structure, 
 flop time to resolve before anything else reads it. How well it does that is fixed by the number of
 stages, by a handful of RTL rules, and by how synthesis, place-and-route and DFT treat the flops.
 This note covers all three, with a simulation that measures failures per stage and checks them
-against the MTBF formula of chapter 5.
+against the MTBF formula of chapter 2.
 
-## 6.1 What each stage buys
+## 4.1 What each stage buys
 
 FF1 samples an asynchronous signal and sometimes goes metastable. FF2 samples FF1 one destination
 period later. A failure happens only if FF1 is still unresolved when FF2 samples it. That has
-probability e^(−t_r/τ), with t_r = T − t_cq − t_setup (chapter 5). Each further stage gives the
+probability e^(−t_r/τ), with t_r = T − t_cq − t_setup (chapter 2). Each further stage gives the
 previous one another t_r and multiplies MTBF by e^(t_r/τ) again. No stage count makes failure
 impossible; it only makes it rare enough.
 
@@ -23,7 +23,7 @@ or when D is itself still unresolved, and resolves after a random time drawn fro
 e^(−t/τ). It runs a 3-stage chain on a crossing that toggles every source cycle, for one million
 1 GHz destination cycles:
 
-![Measured metastable events per stage against the formula: 43,764 at FF1, 453 at FF2, 4 at FF3, 3,287 after 0.4 ns of logic](figures/ch06_measured.svg)
+![Measured metastable events per stage against the formula: 43,764 at FF1, 453 at FF2, 4 at FF3, 3,287 after 0.4 ns of logic](figures/ch04_measured.svg)
 
 | Event | Measured | Formula |
 |---|---|---|
@@ -34,7 +34,7 @@ e^(−t/τ). It runs a 3-stage chain on a crossing that toggles every source cyc
 
 τ is scaled to 200 ps and T_W to 40 ps so that failures appear in a 10-second run. With a real
 τ of 10–20 ps no feasible simulation would show a single 2FF failure, yet a fleet still sees them
-(chapter 5). What the run checks is the mechanism: each stage divides the failure
+(chapter 2). What the run checks is the mechanism: each stage divides the failure
 count by the same factor e^(t_r/τ), here about 100. The last row is the same chain with 0.4 ns of
 logic between FF1 and the next flop: t_r shrinks by 0.4 ns, and failures go up 7×.
 
@@ -42,19 +42,19 @@ The same run shows the other cost of resolution. When FF1 resolves to the old va
 arrives one destination cycle later. A 2FF delivers a level change in 2 destination edges
 (61,266 of 62,555 changes) or 3 (1,288). The zero-delay RTL build of the same testbench always
 gives exactly 2 and never a metastable event. Downstream logic must accept either latency, which is
-why chapter 4's divergence rule (synchronize once, then fan out) exists.
+why chapter 3's divergence rule (synchronize once, then fan out) exists.
 
 > **Timing:** N destination cycles of latency, +1 on any event. **Power:** N flops clocked every
 > destination cycle. **Area:** N flops per crossing bit.
 
-## 6.2 How many stages
+## 4.2 How many stages
 
-Set the stage count from the MTBF target, not from habit. Solving the chapter 5 formula for N gives:
+Set the stage count from the MTBF target, not from habit. Solving the chapter 2 formula for N gives:
 
 **N = ⌈ τ · ln(MTBF_target · f_clk · f_data · T_W) / (T − t_cq − t_setup − t_wire) ⌉ + 1**
 
 The numerator is the resolution time the target demands. The denominator is what one stage
-provides. With chapter 5's parameters (T_W = 20 ps, t_cq + t_setup = 60 ps, f_data = 50 MHz) and a
+provides. With chapter 2's parameters (T_W = 20 ps, t_cq + t_setup = 60 ps, f_data = 50 MHz) and a
 fleet of 10 million synchronizers that must not fail once in 1,000 years:
 
 | Destination clock | Corner | τ | Resolution needed | One stage gives | N |
@@ -67,7 +67,7 @@ fleet of 10 million synchronizers that must not fail once in 1,000 years:
 - **The needed resolution time barely moves.** It depends on the target through a logarithm.
   Doubling f_data or the fleet adds 0.7 τ.
 - **The stage budget is what moves.** A faster destination clock shrinks it; a slower corner
-  inflates τ. A 3 GHz core needs 4 stages, which matches chapter 5's 3FF fleet MTBF of 582 years
+  inflates τ. A 3 GHz core needs 4 stages, which matches chapter 2's 3FF fleet MTBF of 582 years
   falling short of 1,000.
 - **τ follows the library, not the RTL.** Published 65 nm simulations show τ about 3.4× higher in a
   low-power process flavour than in a high-performance one, 1.8× higher at the slow-slow corner,
@@ -81,29 +81,29 @@ the largest cell uses cells in series.
 > **Timing:** each stage adds one destination cycle of latency. **Power:** one flop per stage per
 > bit. **Area:** one flop per stage per bit. All three are small next to a single field failure.
 
-## 6.3 RTL rules
+## 4.3 RTL rules
 
 Every rule keeps either the resolution time t_r or the event rate f_data from being worse than the
 MTBF calculation assumed.
 
-![Source flop, FF1 and FF2 in one synchronizer instance, fanned out to three consumers, with the five rules numbered](figures/ch06_rules.svg)
+![Source flop, FF1 and FF2 in one synchronizer instance, fanned out to three consumers, with the five rules numbered](figures/ch04_rules.svg)
 
 1. **Leave the source domain from a flop.** Combinational logic glitches, which raises f_data and
-   lets the destination sample a value that never settled (chapter 4).
+   lets the destination sample a value that never settled (chapter 3).
 2. **Nothing between the source flop and FF1 but wire.** No logic, and no signal from a second
-   source clock (multi-clock fan-in, chapter 4).
+   source clock (multi-clock fan-in, chapter 3).
 3. **FF1 drives only FF2, through the shortest wire.** Logic, wire and extra load between the stages
    are subtracted from t_r, and t_r sits in an exponent. At τ = 20 ps, 100 ps of extra wire divides
-   MTBF by e⁵ ≈ 150; at chapter 5's low-voltage operating point that takes the fleet MTBF from about
+   MTBF by e⁵ ≈ 150; at chapter 2's low-voltage operating point that takes the fleet MTBF from about
    300 days to 2.
 4. **Fan out only after the last stage.** One synchronizer per signal. A synchronizer per consumer
-   makes the copies disagree for a cycle (divergence, chapter 4).
-5. **Reset the stages to the source flop's reset value** (§6.4).
+   makes the copies disagree for a cycle (divergence, chapter 3).
+5. **Reset the stages to the source flop's reset value** (§4.4).
 
 Two more rules are not visible on a schematic:
 
 - **One bit per synchronizer.** A synchronizer per bit of a bus reads values the source never held
-  (chapter 4). Buses use Gray code, MCP or an asynchronous FIFO (chapters 8 and 9). That is why
+  (chapter 3). Buses use Gray code, MCP or an asynchronous FIFO (chapters 6 and 7). That is why
   `cdc_sync` has no width parameter.
 - **One module for every crossing.** Synthesis, the CDC checker and the constraint scripts all
   have to find the synchronizers. A single module, instantiated with a fixed name prefix, makes
@@ -139,14 +139,14 @@ in [`cdc/tb/cdc_sync_ff_model.sv`](tb/cdc_sync_ff_model.sv) for the simulation a
 instantiates `cdc_sync` never changes. `make -C sim lint` synthesizes `cdc_sync` with Yosys and
 fails if it contains anything other than its two flops.
 
-## 6.4 Reset
+## 4.4 Reset
 
 A synchronizer whose reset value differs from its source's produces an event that never happened.
 The source flop holds its reset value through reset; the stages hold theirs. When destination reset
 is released, the stages shift in the source's value, and if the two differ, the synchronized signal
 changes N cycles later.
 
-![ready held at 1 by the source through reset; stages reset to 0 produce a rising edge two cycles after reset release, which an edge detector reports as an event](figures/ch06_reset.svg)
+![ready held at 1 by the source through reset; stages reset to 0 produce a rising edge two cycles after reset release, which an edge detector reports as an event](figures/ch04_reset.svg)
 
 A PLL-lock or "ready" signal that resets to 1 in its source domain, crossed by stages that reset to
 0, gives the destination a 0 → 1 edge two cycles after reset. Logic that edge-detects it starts a
@@ -164,7 +164,7 @@ synchronizer output until the chain flushes, which must not reach a consumer tha
 > **Timing:** a reset input adds about 6% to τ (65 nm data); compensate with margin in N if the
 > MTBF budget is tight. **Power:** negligible. **Area:** a reset flop is slightly larger.
 
-## 6.5 What implementation must preserve
+## 4.5 What implementation must preserve
 
 The RTL rules are lost if synthesis, place-and-route or DFT rebuild the synchronizer. Each tool
 step has one way to break it.
@@ -181,7 +181,7 @@ step has one way to break it.
 The crossing path into FF1 and the path between stages need different constraints:
 
 ```tcl
-# Crossing path (source flop -> FF1): bounded, not ignored. The full recipe is in chapters 3A and 10.
+# Crossing path (source flop -> FF1): bounded, not ignored. The full recipe is in chapter 9.
 set_max_delay 0.5 -from [get_cells pll_lock_q_reg] -to [get_cells u_cdc_pll_lock/g_stage[0].u_ff] \
     -ignore_clock_latency
 
@@ -192,7 +192,7 @@ set_dont_touch [get_cells u_cdc_*/g_stage*]
 ```
 
 Cell names after synthesis depend on the flow; the point is that the `u_cdc_` prefix and the stage
-names give the scripts something stable to match. The stage-to-stage limit comes from §6.2: whatever
+names give the scripts something stable to match. The stage-to-stage limit comes from §4.2: whatever
 the stage budget exceeds the needed resolution time is the most that wire between the stages may use.
 At 1 GHz nominal that slack is about 400 ps; at the low-voltage corner a 2FF has none, which is why
 it needed 3 stages.
@@ -201,7 +201,7 @@ it needed 3 stages.
 > per crossing. **Area:** a synchronizer cell is slightly larger than two flops; test coverage loses
 > the excluded flops.
 
-## 6.6 How the CDC checker sees it
+## 4.6 How the CDC checker sees it
 
 A structural CDC tool reports a crossing as synchronized only if it recognizes the structure at the
 destination. It recognizes a synchronizer in one of three ways: a library cell declared as a
@@ -213,9 +213,9 @@ does not go through it shows up as an unsynchronized violation instead of an inf
 
 The checker verifies the structure. It does not check the stage count against the MTBF target, the
 reset value against the source, or whether consumers tolerate the ±1 cycle. Those stay with the
-designer (§6.7).
+designer (§4.7).
 
-## 6.7 Project hook: synchronizer checklist
+## 4.7 Project hook: synchronizer checklist
 
 For each single-bit crossing:
 
@@ -224,13 +224,13 @@ For each single-bit crossing:
 | 1 | Driven by a flop in the source domain, nothing in between | CDC structural check |
 | 2 | Goes through the one synchronizer module, instance name `u_cdc_*` | Code review; CDC setup declares the module |
 | 3 | N from `tools/mtbf.py` at the worst corner of the destination clock, with the library's τ and T_W | Design review, recorded per crossing |
-| 4 | `RESET_VAL` equals the source flop's reset value, or the no-reset case of §6.4 is justified | Code review; reset-sequence simulation |
+| 4 | `RESET_VAL` equals the source flop's reset value, or the no-reset case of §4.4 is justified | Code review; reset-sequence simulation |
 | 5 | Exactly one synchronizer per signal; consumers tolerate N or N + 1 cycles of latency | CDC divergence check; metastability-injection simulation |
 | 6 | Stages mapped to the synchronizer cell, dont-touch, no scan, low V_T, stage-to-stage max delay | Synthesis and DFT reports; STA report on `u_cdc_*` |
-| 7 | Not used per bit of a bus | CDC multi-bit check (chapter 8) |
+| 7 | Not used per bit of a bus | CDC multi-bit check (chapter 6) |
 
-`make -C sim ch06` runs both builds: the RTL build checks the 2-cycle latency, and the metastability
-build checks every count in §6.1 against the formula. `make -C sim lint` checks that the module is
+`make -C sim ch04` runs both builds: the RTL build checks the 2-cycle latency, and the metastability
+build checks every count in §4.1 against the formula. `make -C sim lint` checks that the module is
 two flops and nothing else.
 
 ---

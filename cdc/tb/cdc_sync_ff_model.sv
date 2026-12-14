@@ -1,13 +1,13 @@
 `timescale 1ns/1ps
 // -----------------------------------------------------------------------------
-// Simulation model of one synchronizer stage, with metastability (chapter 6).
+// Simulation model of one synchronizer stage, with metastability (chapter 4).
 // Same name and ports as cdc/rtl/cdc_sync_ff.sv: the Makefile picks one or the other.
 //
 // A capture edge makes the flop metastable when
 //   - D changed less than T_W before the edge (the metastability window), or
 //   - D is X, i.e. the previous stage is itself still unresolved.
 // The output is then X until edge + T_CQ + t_res, where t_res is drawn from
-// P(t_res > t) = exp(-t / TAU) (chapter 5), and resolves to 0 or 1 at random.
+// P(t_res > t) = exp(-t / TAU) (chapter 2), and resolves to 0 or 1 at random.
 //
 // n_meta counts metastable events, so a testbench can compare each stage with
 // the MTBF formula. TAU and T_W are scaled up so that failures appear within
