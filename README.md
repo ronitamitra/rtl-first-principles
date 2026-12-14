@@ -12,13 +12,13 @@ area** (T/P/A).
 
 | Purpose | Where |
 |---|---|
-| Study, in dependency order | `cdc/` chapters, numbered `00_` → `03_` |
+| Study, in dependency order | `cdc/` chapters, numbered `01_` to `12_` (start at [cdc/README.md](cdc/README.md)) |
 | Synthesizable reference code | `cdc/rtl/` |
-| Self-checking testbenches | `cdc/tb/` |
+| Self-checking testbenches and simulation models | `cdc/tb/` |
+| Simulation and lint targets | `sim/Makefile` |
+| Figure generators and calculators (for example `mtbf.py`) | `tools/` |
 | Interview drill questions | `cdc/interview/` |
-| Pre-interview revision (one page per topic) | `revision/` |
 | Citations (one entry per source, referenced by key) | `references/` |
-| Blog posts derived from chapters | `blog/drafts/` |
 | Chapter skeleton to copy | `templates/chapter_template.md` |
 
 ## Topics
@@ -32,14 +32,17 @@ area** (T/P/A).
 
 ## Running the code
 
-*(Planned: the sim flow is added with the first chapter that has code.)*
-Requires `iverilog` (simulation) and `yosys` (lint/synthesis sanity check).
+Requires [Icarus Verilog](https://steveicarus.github.io/iverilog/) 12+ (simulation),
+[Yosys](https://yosyshq.net/yosys/) (lint) and Python 3 (figures, MTBF calculator).
+Every testbench checks its own results and exits non-zero on a mismatch.
 
 ```sh
-make -C sim list          # list available tests
-make -C sim sync_2ff      # run one testbench
-make -C sim all           # run every testbench
-make -C sim lint          # yosys parse + synth check of all RTL
+make -C sim list          # list the targets
+make -C sim ch04          # chapter 4: CDC failure modes, RTL vs physical model
+make -C sim ch06          # chapter 6: synchronizer, RTL vs metastability model
+make -C sim lint          # yosys synthesis check of cdc/rtl
+make -C sim all           # everything
+python3 tools/mtbf.py     # chapter 5: MTBF table (--help for your own numbers)
 ```
 
 ## Conventions
