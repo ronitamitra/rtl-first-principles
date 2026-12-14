@@ -190,6 +190,40 @@ def fig_ip_clocks():
     return svg(760, 412, "".join(b))
 
 
+# ---------------------------------------------------------------- figure 5: clock mux constraints
+def fig_clock_mux():
+    b = []
+    # sources
+    b.append(pill(10, 30, 130, 44, "PLL", "clk_pll · 800 MHz"))
+    b.append(pill(10, 130, 130, 44, "crystal", "clk_ref · 38.4 MHz"))
+    # mux
+    mx = 250
+    b.append(f'<polygon points="{mx},40 {mx+40},60 {mx+40},150 {mx},170" fill="#ffffff" stroke="{INK}" stroke-width="1.8"/>')
+    b.append(text(mx + 20, 110, "mux", 11, "middle", INK, "bold"))
+    b.append(poly([(140, 52), (mx, 52)], CLK_A, 2) + arrow(mx - 10, 52, mx, 52, CLK_A, 2))
+    b.append(poly([(140, 152), (mx, 152)], CLK_B, 2) + arrow(mx - 10, 152, mx, 152, CLK_B, 2))
+    # select
+    b.append(node(170, 196, 130, 40, "sel", "from control logic"))
+    b.append(poly([(mx + 20, 196), (mx + 20, 162)], BAD, 2, "6 4"))
+    b.append(text(mx + 28, 186, "synchronize into both clocks", 10.5, "start", BAD, "bold"))
+    # mux output and core logic
+    b.append(arrow(mx + 40, 105, 430, 105, INK, 2))
+    b.append(node(430, 80, 150, 50, "core logic", "clk_mux_pll | clk_mux_ref"))
+    b.append(text(360, 92, "exclusive here", 10.5, "middle", OK, "bold"))
+    # boot logic on clk_ref directly
+    b.append(poly([(158, 152), (158, 270), (430, 270)], CLK_B, 2) + f'<circle cx="158" cy="152" r="3.5" fill="{CLK_B}"/>' + arrow(420, 270, 430, 270, CLK_B, 2))
+    b.append(node(430, 248, 150, 44, "boot logic", "clk_ref"))
+    b.append(cdc_link([(505, 248), (505, 130)]))
+    b.append(text(520, 194, "real crossing:", 10.5, "start", BAD, "bold"))
+    b.append(text(520, 208, "stays timed", 10.5, "start", BAD, "bold"))
+    # notes
+    b.append(text(600, 100, "Define one generated", 11, "start", INK))
+    b.append(text(600, 115, "clock per input at the", 11, "start", INK))
+    b.append(text(600, 130, "mux output; declare", 11, "start", INK))
+    b.append(text(600, 145, "only those exclusive.", 11, "start", INK))
+    return svg(760, 310, "".join(b))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     figs = {
@@ -197,6 +231,7 @@ def main():
         "ch01_setup_hold.svg": fig_setup_hold(),
         "ch01_soc_map.svg": fig_soc_map(),
         "ch01_ip_clocks.svg": fig_ip_clocks(),
+        "ch01_clock_mux.svg": fig_clock_mux(),
     }
     for name, s in figs.items():
         with open(os.path.join(OUT, name), "w") as f:
