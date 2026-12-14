@@ -59,6 +59,7 @@ article versions of the chapters. Links were checked on 2026-11-17
 |---|---|
 | Brabec21 | T. Brabec, *CDC Timing Constraints*, 2021, CC BY 4.0 — [gist](https://gist.github.com/brabect1/7695ead3d79be47576890bbcd61fe426) |
 | Mohammady23 | A. A. Mohammady, *Clock Domain Crossing*, Parts 1–7 (slide series, LinkedIn: amradelm) |
+| WRG18 | H. Foster, *2018 Wilson Research Group Functional Verification Study*, Mentor, a Siemens Business; Fig. 12-3 "Types of Flaws Resulting in Respins" (multiple flaws per respin allowed). Also reproduced in B. Bailey, "Why Chips Die", Semiconductor Engineering, Nov 2018. Clocking bar read from the chart: about 33% (2012), 27% (2014), 25% (2016), 26% (2018). |
 | VP-CDC1/2/3 | J. Yu, *Clock Domain Crossing Design*, Parts 1–3, Verilog Pro — [1](https://www.verilogpro.com/clock-domain-crossing-part-1/) · [2](https://www.verilogpro.com/clock-domain-crossing-part-2/) · [3](https://www.verilogpro.com/clock-domain-crossing-design-part-3/) |
 | VP-AFIFO | J. Yu, *Dual-Clock Asynchronous FIFO in SystemVerilog*, Verilog Pro — [html](https://www.verilogpro.com/asynchronous-fifo-design/) |
 | Zip17-CDC | D. Gisselquist, *Some Simple Clock-Domain Crossing Solutions*, ZipCPU — [html](https://zipcpu.com/blog/2017/10/20/cdc.html) |

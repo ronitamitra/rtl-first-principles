@@ -1,67 +1,35 @@
-# Clock and Reset Domain Crossing (CDC + RDC)
+# Crossing Clocks and Resets in Real Silicon
 
-> The crossing concepts every RTL design review and interview probes first, in nine chapters, each
-> backed by runnable testbenches or scripts.
+A clock domain crossing (CDC) is a signal launched by a flop on one clock and captured by a
+flop on another, unrelated clock. A reset domain crossing (RDC) is the same problem for resets.
+Bugs in either pass RTL simulation, and without the right structure and a CDC check they show up
+only in the lab. These nine notes explain why crossings break, which RTL structures fix them,
+and how to check each one with a testbench or script.
 
-## Why an RTL designer must care
-
-**The problem**
-- Every SoC has many clocks: power-scaled blocks, an always-on domain, PCIe/USB interface clocks,
-  DVFS clusters.
-- STA guarantees stable sampling only when launch and capture clocks share a fixed phase
-  relationship.
-- Between unrelated clocks, a data change eventually lands on a sampling edge: the flop goes
-  metastable or captures old/new unpredictably.
-
-**What it breaks**
-- Interrupts lost, or requests executed twice
-- FIFO pointers misread: overflow or stale data
-- Two blocks a cycle apart: handshake deadlock
-- A glitch read as "idle": a block powered down mid-transfer
-- A reset in one domain corrupting state in another, even on the same clock
-
-**Why it is your job, not the back end's**
-- **No later step can fix it.** Synthesis, STA and P&R can't add a synchronizer or FIFO. After
-  tape-out it means an ECO or a respin.
-- **Your regression will pass.** Zero-delay RTL simulation hides most CDC bugs (chapter 3).
-- **It is a micro-architecture choice.** Synchronizer latency, handshake throughput and FIFO area
-  are decided when the block is designed.
-- **Only you know the intent.** Static config, back-to-back pulses, signals that must arrive
-  together: you write the constraints and sign the waivers.
-- **Your IP will meet clocks you never saw.** At SoC integration, its CDC structures decide how
-  smoothly it goes.
-
-**Bottom line:** a CDC fix in RTL costs minutes; the same bug in silicon costs weeks and possibly a
-new mask set.
-
-## Key aspects at a glance
-
-| Aspect | Standard method | Ch |
-|---|---|---|
-| Classify every clock pair | Clocking spec; clock groups and generated clocks in SDC | 1 |
-| Give metastability time to resolve | Synchronizer, stage count set by an MTBF target | 2, 4 |
-| Keep each crossing structurally clean | Flop at the source, nothing before the synchronizer, synchronize once and fan out | 3, 4 |
-| Deliver every event exactly once | Toggle/pulse synchronizers, edge detection, handshakes | 5 |
-| Keep multi-bit values coherent | Gray code, MCP, handshake, asynchronous FIFO | 6, 7 |
-| Treat resets as crossings too | Reset synchronizers, RDC checks | 8 |
-| Tell STA and the checker what was built | Max-delay constraints, CDC/RDC checks, reviewed waivers | 9 |
+**Why interviewers ask about CDC and RDC first**
+- **It tests hardware thinking, not syntax.** Zero-delay RTL simulation never shows a flop
+  sampling a signal mid-change, so the candidate has to reason about the silicon.
+- **One question covers the whole front end.** An asynchronous FIFO question touches flop
+  physics, the latency and area trade-offs, and the timing constraints that sign it off.
+- **A miss is expensive.** Synthesis, static timing analysis (STA) and place-and-route never
+  insert a synchronizer. A missing one found after tape-out means a metal-layer fix (ECO) or a
+  respin. In the 2018 Wilson Research Group survey, about a quarter of the ASIC projects that
+  needed a respin listed clocking flaws among the causes.
 
 ## Chapters
 
-Read them in order.
+**Progress:** 4 of 9 chapters written. Read them in order.
 
-**Progress:** ✅ ✅ ✅ ✅ ⬜ ⬜ ⬜ ⬜ ⬜ &nbsp; 4 of 9 written
-
-### Part 1 · Foundations ✅
+### Part 1 · Foundations (written)
 
 | # | Chapter | The question it answers | Read | Run it |
 |---|---|---|---|---|
-| 1 | [Clock sources](01_clock_sources.md) | Why does an SoC have dozens of clocks, and which pairs need CDC hardware? | 9 min | — |
-| 2 | [Metastability and MTBF](02_metastability_mtbf.md) | Why can't metastability be prevented, and how rare must failures be? | 7 min | [`mtbf.py`](../tools/mtbf.py) |
+| 1 | [Clock sources](01_clock_sources.md) | Why does an SoC have dozens of clocks, and which pairs need CDC hardware? | 12 min | — |
+| 2 | [Metastability and MTBF](02_metastability_mtbf.md) | Why can't metastability be prevented, and how rare must failures be? | 8 min | [`mtbf.py`](../tools/mtbf.py) |
 | 3 | [CDC failure modes](03_failure_modes.md) | What still breaks with a synchronizer in place, and why does RTL simulation pass? | 15 min | [`make -C sim ch03`](tb/tb_cdc_failures.sv) |
 | 4 | [Synchronizers](04_synchronizers.md) | What does each stage buy, how many are enough, and what can implementation break? | 13 min | [`make -C sim ch04`](tb/tb_cdc_sync.sv) |
 
-### Part 2 · Crossing structures ⏭️ next
+### Part 2 · Crossing structures (next)
 
 | # | Chapter | Covers |
 |---|---|---|
@@ -69,17 +37,28 @@ Read them in order.
 | 6 | Multi-bit crossings | Gray code · MCP formulation · mux recirculation · quasi-static signals |
 | 7 | Asynchronous FIFO | Gray pointers · full/empty flags · depth calculation |
 
-### Part 3 · Resets and signoff ⬜
+### Part 3 · Resets and signoff (planned)
 
 | # | Chapter | Covers |
 |---|---|---|
 | 8 | Reset domain crossing | Reset synchronizer · recovery/removal · RDC failures and checks |
 | 9 | Constraints and signoff | How STA treats clock pairs · max-delay recipes per structure · CDC/RDC tool flow and waivers |
 
-Clock dividers, clock enables, clock gating, glitch-free clock muxes and power-domain crossings
-belong to the **Low-power RTL** series, which follows this one.
+Clock dividers, clock enables, clock gating, glitch-free clock muxes, and power-domain crossings
+belong to the **Low-power RTL** series that follows this one.
+
+## The methods at a glance
+
+| Problem | Standard method | Common mistake | Ch |
+|---|---|---|---|
+| Know which clock pairs are crossings | Classify every pair in the clocking spec and the timing constraints (SDC) | Assuming same frequency or same crystal means synchronous | 1 |
+| Give a metastable flop time to settle | A synchronizer sized to a failure-rate (MTBF) target across every chip shipped | Keeping two flops when the clock gets faster or the voltage drops | 2, 4 |
+| Keep each crossing structurally clean | Launch from a flop, no logic before the synchronizer, synchronize once and fan out | Driving a synchronizer from combinational logic (glitches) | 3, 4 |
+| Deliver every event exactly once | Toggle and pulse synchronizers, edge detection, handshakes | Sending a one-cycle pulse from a fast clock to a slow one | 5 |
+| Keep a multi-bit value coherent | Gray code, a held bus with a synchronized enable (MCP), handshakes, asynchronous FIFOs | Synchronizing a binary bus bit by bit | 6, 7 |
+| Treat resets as crossings too | Reset synchronizers and RDC checks | Releasing an asynchronous reset without synchronizing its deassertion | 8 |
+| Tell STA and the checker what was built | Max-delay and skew constraints, CDC and RDC checks, reviewed waivers | Using `set_clock_groups -asynchronous` with no delay or skew limit | 9 |
 
 ---
 
-Interview Q&A, in progress, lives in [`interview/`](interview/). Sources are listed in
-[references/cdc.md](../references/cdc.md).
+Interview Q&A lives in [`interview/`](interview/). Sources are listed in [references/cdc.md](../references/cdc.md).

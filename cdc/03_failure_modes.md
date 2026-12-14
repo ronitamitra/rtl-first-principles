@@ -7,8 +7,9 @@ the crossing functionally correct. Silicon escapes from CDC bugs are almost neve
 V_DD/2. They are a pulse that never arrived, a request executed twice, a pointer read as a value it
 never held, or two blocks that disagree for one cycle. Each follows from how a destination domain
 samples a signal it does not share a clock with, and most of them pass zero-delay RTL simulation.
-This note lists the failure modes, the mechanism behind each, the structure that removes it, and
-why RTL regressions do not catch it. A testbench reproduces the five basic ones.
+Each failure mode has one mechanism and one structure that removes it, and RTL regressions miss
+most of them because zero-delay simulation never samples a signal mid-transition. A testbench
+reproduces the five basic ones.
 
 ## 3.1 What a crossing delivers
 

@@ -6,20 +6,20 @@ Front-end RTL design explained from the physics up, backed by runnable testbench
 The first series covers **clock and reset domain crossing (CDC + RDC)**: why a flop sampling another
 clock's signal can fail, what each standard structure costs in timing, power and area, and how to
 prove it works. New to CDC? Start with
-[why an RTL designer must care](cdc/README.md#why-an-rtl-designer-must-care).
+[what a CDC is and why interviewers ask about it](cdc/README.md).
 
 ![Metastable events per synchronizer stage, measured in simulation against the MTBF formula](cdc/figures/ch04_measured.svg)
 
 *A synchronizer stage model, run for one million cycles: each stage divides the failure count by
-the factor the MTBF formula predicts, and 0.4 ns of logic between stages costs 7×
+the factor the mean-time-between-failures (MTBF) formula predicts, and 0.4 ns of logic between stages costs 7×
 ([chapter 4](cdc/04_synchronizers.md)).*
 
 ## What's here now
 
 | # | Chapter | The question it answers | Read | Run it |
 |---|---|---|---|---|
-| 1 | [Clock sources](cdc/01_clock_sources.md) | Why does an SoC have dozens of clocks, and which pairs need CDC hardware? | 9 min | — |
-| 2 | [Metastability and MTBF](cdc/02_metastability_mtbf.md) | Why can't metastability be prevented, and how rare must failures be? | 7 min | `python3 tools/mtbf.py` |
+| 1 | [Clock sources](cdc/01_clock_sources.md) | Why does an SoC have dozens of clocks, and which pairs need CDC hardware? | 12 min | — |
+| 2 | [Metastability and MTBF](cdc/02_metastability_mtbf.md) | Why can't metastability be prevented, and how rare must failures be? | 8 min | `python3 tools/mtbf.py` |
 | 3 | [CDC failure modes](cdc/03_failure_modes.md) | What still breaks with a synchronizer in place, and why does RTL simulation pass? | 15 min | `make -C sim ch03` |
 | 4 | [Synchronizers](cdc/04_synchronizers.md) | What does each stage buy, how many are enough, and what can implementation break? | 13 min | `make -C sim ch04` |
 
@@ -63,7 +63,7 @@ lint: OK (cdc_sync synthesizes to 2 flops and nothing else)
 
 | Series | Status |
 |---|---|
-| CDC + RDC | ✅ 4 of 9 chapters written; single-bit crossings next |
+| CDC + RDC | 4 of 9 chapters written; single-bit crossings next |
 | Low-power RTL | Clock dividers, enables and gating · glitch-free clock mux · power-domain crossings |
 | Pipelining and timing closure from RTL | Planned |
 

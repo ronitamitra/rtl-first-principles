@@ -2,7 +2,7 @@
 
 > **Status:** draft | reviewed · **Prerequisites:** [NN — …](../path.md) · **Code:** `rtl/…`, `tb/…` or none
 
-<!-- Opening paragraph: the industry fact, the rule, and what this note covers. No meta sentences. -->
+<!-- Opening paragraph: the industry fact and the rule. No meta sentences. Max 4 lines per paragraph; 1,200–2,000 prose words per chapter. -->
 
 ## N.1 Section title
 

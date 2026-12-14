@@ -16,6 +16,101 @@ def inverter(x, y, size=34, direction=1, color=INK):
     return o, tip + direction * 9
 
 
+
+# ---------------------------------------------------------------- figure 0: inside the flop, step by step
+MID = "#7c3aed"   # purple: a level between 0 and 1
+
+
+def _switch(x1, y1, x2, y2, closed, color=INK):
+    """Transmission gate drawn as a switch. Horizontal or vertical."""
+    o = f'<circle cx="{x1}" cy="{y1}" r="2.6" fill="{color}"/><circle cx="{x2}" cy="{y2}" r="2.6" fill="{color}"/>'
+    if closed:
+        o += line(x1, y1, x2, y2, color, 2.4)
+    elif y1 == y2:   # horizontal, lever lifted
+        o += line(x1, y1, x2 - 3, y1 - 11, color, 2)
+    else:            # vertical, lever swung right
+        o += line(x1, y1, x1 + 11, y2 - 3, color, 2)
+    return o
+
+
+def _val(x, y, s, color, anchor="middle"):
+    return text(x, y, s, 12.5, anchor, color, "bold")
+
+
+def _flop(ox, oy, clk_high, vals, cols):
+    """Master-slave flop. vals/cols: dicts for D, n1, n2, n3, Q."""
+    b = []
+    ym, yf = oy + 58, oy + 118
+    xD, s1a, s1b, n1 = ox + 22, ox + 40, ox + 70, ox + 86
+    i1, n2 = ox + 100, ox + 158
+    s3a, s3b, n3 = ox + 172, ox + 202, ox + 218
+    i3, n4 = ox + 232, ox + 290
+    # main path
+    b.append(text(ox + 4, ym + 4, "D", 13, "start", INK, "bold"))
+    b.append(line(xD, ym, s1a, ym))
+    b.append(_switch(s1a, ym, s1b, ym, not clk_high))
+    b.append(line(s1b, ym, i1, ym))
+    g, e = inverter(i1, ym, 30, 1); b.append(g); b.append(line(e, ym, s3a, ym))
+    b.append(_switch(s3a, ym, s3b, ym, clk_high))
+    b.append(line(s3b, ym, i3, ym))
+    g, e = inverter(i3, ym, 30, 1); b.append(g); b.append(line(e, ym, n4 + 30, ym))
+    b.append(text(n4 + 34, ym + 4, "Q", 13, "start", INK, "bold"))
+    # feedback loops: master closes when clk high, slave when clk low
+    for (na, nb, closed) in ((n1, n2, clk_high), (n3, n4, not clk_high)):
+        b.append(line(nb, ym, nb, yf))
+        g, e = inverter(nb, yf, 30, -1); b.append(g)
+        b.append(line(e, yf, na, yf))
+        b.append(line(na, yf, na, ym + 36))
+        b.append(_switch(na, ym + 36, na, ym + 12, closed))
+        b.append(line(na, ym + 12, na, ym))
+        for xx in (na, nb):
+            b.append(f'<circle cx="{xx}" cy="{ym}" r="3" fill="{INK}"/>')
+    # latch outlines and labels
+    b.append(rect(ox + 32, oy + 30, 131, 104, "none", GRID, 1, 6))
+    b.append(rect(ox + 166, oy + 30, 136, 104, "none", GRID, 1, 6))
+    b.append(text(ox + 102, oy + 148, "master latch", 10.5, "middle", MUTED))
+    b.append(text(ox + 236, oy + 148, "slave latch", 10.5, "middle", MUTED))
+    # node names and values
+    for name, x in (("n1", n1), ("n2", n2), ("n3", n3)):
+        b.append(text(x, ym - 24, name, 10.5, "middle", MUTED, italic=True))
+        b.append(_val(x, ym - 9, vals[name], cols[name]))
+    b.append(_val(xD + 4, ym - 8, vals["D"], cols["D"], "start"))
+    b.append(_val(n4 + 36, ym - 12, vals["Q"], cols["Q"], "start"))
+    return "".join(b)
+
+
+def fig_flop_steps():
+    O, N = CLK_A, BAD
+    panels = [
+        ("1 · Clock low: the master follows D", False,
+         dict(D="1", n1="1", n2="0", n3="1", Q="0"), dict(D=N, n1=N, n2=N, n3=O, Q=O),
+         ["New data (red) arrived early and has settled", "in the master. The slave still holds the old Q (blue)."]),
+        ("2 · Clock rises: master holds, slave passes", True,
+         dict(D="1", n1="1", n2="0", n3="0", Q="1"), dict(D=N, n1=N, n2=N, n3=N, Q=N),
+         ["The master's loop closes on a clean 1.", "The slave copies it: Q = 1 within the clock-to-Q delay."]),
+        ("3 · Late data: D changes just before the edge", False,
+         dict(D="1", n1="≈½", n2="≈½", n3="1", Q="0"), dict(D=N, n1=MID, n2=MID, n3=O, Q=O),
+         ["n1 is still charging toward 1 when the edge", "comes: it sits about halfway (½ V_DD)."]),
+        ("4 · Clock rises with n1 halfway: metastable", True,
+         dict(D="1", n1="≈½", n2="≈½", n3="≈½", Q="?"), dict(D=N, n1=MID, n2=MID, n3=MID, Q=MID),
+         ["The loop closes on a level that is neither 0 nor 1.", "It settles to 0 or 1, but nothing bounds how long."]),
+    ]
+    b = []
+    W, H = 380, 210
+    for k, (title, clk_high, vals, cols, cap) in enumerate(panels):
+        ox, oy = 10 + (k % 2) * W, 40 + (k // 2) * H
+        b.append(rect(ox, oy - 6, W - 14, H - 12, "#f9fafb", GRID, 1, 8))
+        b.append(text(ox + 12, oy + 14, title, 13, "start", INK, "bold"))
+        b.append(text(ox + W - 28, oy + 14, "CLK = 1" if clk_high else "CLK = 0", 11.5, "end",
+                      CLK_A if clk_high else MUTED, "bold"))
+        b.append(_flop(ox + 14, oy + 6, clk_high, vals, cols))
+        b.append(text(ox + 12, oy + 172, cap[0], 11.5) + text(ox + 12, oy + 187, cap[1], 11.5))
+    b.append(text(10, 22, "Inside a flop: two latches, each a switch and a loop of two inverters", 14, "start", INK, "bold"))
+    lg = 40 + 2 * H
+    b.append(text(10, lg, "Blue = old value · red = new value · purple = between 0 and 1. A closed switch conducts; an open one is drawn lifted.", 11.5, "start", MUTED))
+    return svg(760, lg + 12, "".join(b))
+
+
 # ---------------------------------------------------------------- figure 1: latch loop and resolution
 def fig_resolution():
     b = []
@@ -157,6 +252,7 @@ def fig_sync_budget():
 def main():
     os.makedirs(OUT, exist_ok=True)
     figs = {
+        "ch02_flop_steps.svg": fig_flop_steps(),
         "ch02_resolution.svg": fig_resolution(),
         "ch02_probability.svg": fig_probability(),
         "ch02_sync_budget.svg": fig_sync_budget(),

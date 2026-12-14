@@ -274,6 +274,42 @@ def fig_soc_map():
     b.append(cdc_link([(24, ly + 26), (64, ly + 26)]) + text(72, ly + 30, "crossing (CDC): needs synchronizing hardware", 11.5, "start", BAD, "bold"))
     return svg(860, 590, "".join(b))
 
+# ---------------------------------------------------------------- figure 6: plesiochronous beat
+def fig_beat():
+    """Two 125 MHz clocks 100 ppm apart: the edge offset walks 0.8 ps per cycle."""
+    x0, x1, y0, y1 = 170, 730, 60, 220            # plot area
+    T0, T1, OFF = 0, 170, 8.0                     # time in us, offset in ns
+    X = lambda t: x0 + (t - T0) / (T1 - T0) * (x1 - x0)
+    Y = lambda o: y1 - o / OFF * (y1 - y0)
+    b = [text(20, 24, "Two 125 MHz crystals, 100 ppm apart: the edge offset walks 0.8 ps per cycle", 14, "start", INK, "bold")]
+    b.append(rect(x0, y0, x1 - x0, y1 - y0, "#f8fafc", GRID))
+    band = 0.55                                    # window, widened so it is visible
+    b.append(rect(x0, Y(band), x1 - x0, y1 - Y(band), WINDOW, op=0.6))
+    b.append(text(x0 + 6, Y(band) - 5, "setup/hold window (not to scale)", 11, "start", "#92400e", "bold"))
+    for o in (0, 4, 8):
+        b.append(text(x0 - 8, Y(o) + 4, f"{o:g} ns", 11, "end", MUTED))
+    for t in (0, 40, 80, 120, 160):
+        b.append(text(X(t), y1 + 16, f"{t} µs", 11, "middle", MUTED))
+    b.append(text((x0 + x1) / 2, y1 + 34, "time", 11, "middle", MUTED))
+    b.append(text(26, (y0 + y1) / 2 - 6, "offset", 11, "start", MUTED))
+    b.append(text(26, (y0 + y1) / 2 + 8, "clk_a→clk_b", 11, "start", MUTED))
+    # sawtooth: offset(t) = (6 - 0.1 t) mod 8, hits 0 at 60 and 140 us
+    segs = [(0, 60), (60, 140), (140, 170)]
+    for a, c in segs:
+        oa = (6 - 0.1 * a) % 8 or (8 if a > 0 else 0)
+        oc = oa - 0.1 * (c - a)
+        b.append(line(X(a), Y(oa), X(c), Y(oc), CLK_A, 2.2))
+        if c in (60, 140):
+            b.append(line(X(c), Y(0), X(c), Y(8), CLK_A, 1, "3 3"))
+            tin = c - band / 0.1
+            b.append(line(X(tin), Y(band), X(c), Y(0), BAD, 4))
+    b.append(darrow(X(60), y0 - 12, X(140), INK))
+    b.append(text(X(100), y0 - 18, "beat period 80 µs = 1 / |f₁ − f₂| = 1 / 12.5 kHz", 12, "middle", INK, "bold"))
+    b.append(text(X(60) + 10, Y(2.6), "burst: about 25 consecutive", 11.5, "start", BAD, "bold"))
+    b.append(text(X(60) + 10, Y(2.6) + 14, "edges inside a 20 ps window", 11.5, "start", BAD, "bold"))
+    return svg(760, y1 + 46, "".join(b))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     figs = {
@@ -282,6 +318,7 @@ def main():
         "ch01_enable_icg_divider.svg": fig_enable_icg(),
         "ch01_phase.svg": fig_phase(),
         "ch01_soc_map.svg": fig_soc_map(),
+        "ch01_beat.svg": fig_beat(),
     }
     for name, s in figs.items():
         with open(os.path.join(OUT, name), "w") as f:

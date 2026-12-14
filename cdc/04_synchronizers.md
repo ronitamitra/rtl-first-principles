@@ -7,7 +7,7 @@ destination domain with nothing between them. It is the smallest CDC structure, 
 (pulse, handshake, MCP, asynchronous FIFO) contains it. Its only job is to give a metastable first
 flop time to resolve before anything else reads it. How well it does that is fixed by the number of
 stages, by a handful of RTL rules, and by how synthesis, place-and-route and DFT treat the flops.
-This note covers all three, with a simulation that measures failures per stage and checks them
+A simulation with a metastability-aware flop model measures failures per stage and matches them
 against the MTBF formula of chapter 2.
 
 ## 4.1 What each stage buys

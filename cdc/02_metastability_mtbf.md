@@ -7,15 +7,25 @@ prevents this: the data edge drifts through every phase of the capture clock (ch
 or later it lands inside the capture window. CDC design therefore does not try to avoid
 metastability. It makes an unresolved value reaching downstream logic so rare that it never happens
 in the product's lifetime, across every chip shipped. The measure is the mean time between failures
-(MTBF). This note derives it, computes it for real operating points, and lists the levers that move
-it, along with what each lever costs.
+(MTBF): it grows exponentially with the time a flop is given to resolve, so a few hundred
+picoseconds of extra settling time buys orders of magnitude, and every lever that moves it has a
+cost in latency, area or power.
 
 ## 2.1 Why a flop can hang
 
-A flop stores its value in a loop of two inverters. The loop has two stable states (Q = 0 and Q = 1)
-and one unstable balance point, where both nodes sit at V_DD/2. When D changes inside the setup/hold
-window, the closing clock edge leaves the loop near that balance point, offset from it by a small
-voltage ΔV₀. The loop's gain then amplifies the offset exponentially:
+A flop is two latches in series, master then slave. Each latch is a switch followed by a loop of two
+inverters. While the clock is low, the master's switch passes D, so its first node (n1) follows D.
+When the clock rises, that switch opens and the master's loop closes on whatever level n1 has at
+that instant. The slave then passes the value to Q.
+
+![A master-slave flop in four steps: clean capture, then late data leaving the loop halfway](figures/ch02_flop_steps.svg)
+
+If D settled well before the edge, n1 is a clean 0 or 1 and the loop simply holds it (panels 1 and
+2). That is what the setup time protects. If D changed just before the edge, n1 is still moving and
+the loop closes on a level near halfway (panels 3 and 4). From then on, only the loop decides.
+
+The loop has two stable states (0 and 1) and one unstable balance point, where both nodes sit at
+V_DD/2. Late data leaves it near that balance point, offset from it by a small voltage ΔV₀. The loop's gain then amplifies the offset exponentially:
 
 **ΔV(t) = ΔV₀ · e^(t/τ)**
 
