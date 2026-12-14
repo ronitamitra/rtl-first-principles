@@ -2,10 +2,10 @@
 
 *By Ronita Mitra*
 
-Front-end RTL design explained from the physics up, with every claim backed by a simulation you can
-run. The first series covers **clock domain crossing (CDC)**: why a flop sampling another clock's
-signal can fail, what each standard structure costs in timing, power and area, and how to prove it
-works.
+Front-end RTL design explained from the physics up, backed by runnable
+testbenches and scripts. The first series covers **clock domain crossing (CDC)**: why a flop
+sampling another clock's signal can fail, what each standard structure costs in timing, power and area, and how to prove it
+works. New to CDC? Start with [why an RTL designer must care](cdc/README.md#why-an-rtl-designer-must-care).
 
 ![Metastable events per synchronizer stage, measured in simulation against the MTBF formula](cdc/figures/ch06_measured.svg)
 
@@ -66,9 +66,8 @@ low-power RTL, and pipelining and timing closure from RTL.
 
 ## About
 
-Written by **Ronita Mitra** ([@ronitamitra](https://github.com/ronitamitra)), a senior engineer
-navigating learning through experience. Each chapter is a topic worked through from first principles
-and checked in simulation before it is written down. Corrections and questions are welcome as GitHub
+Written by **Ronita Mitra** ([@ronitamitra](https://github.com/ronitamitra)), a senior ASIC RTL
+engineer documenting front-end design from first principles, verified in simulation. Corrections and questions are welcome as GitHub
 issues. Writing rules are in [STYLE_GUIDE.md](STYLE_GUIDE.md); RTL uses the
 SystemVerilog-2012 subset that both Icarus Verilog and Yosys accept.
 
