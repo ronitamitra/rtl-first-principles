@@ -117,7 +117,10 @@ Copy `templates/chapter_template.md`:
 
 1. **Opening paragraph:** the industry fact and the rule.
 2. **Sections:** each one states the rule → shows the figure → gives the consequence.
-3. **Project hook:** what an engineer does with the concept (RTL structure, constraint or check).
+3. **Project hook (structure chapters only):** what an engineer does with the concept (RTL
+   structure, constraint or check). Include it only when the chapter introduces something the
+   reader applies on a project. A concept chapter that explains a fact (for example chapter 2,
+   metastability) ends at the key takeaways; don't add a checklist just to fill the slot.
 4. **Key takeaways:** 5–6 bullets, nothing else after them.
 
 Interview Q&A goes in a separate sub-article, `cdc/interview/NN_<topic>.md`, with this shape:
@@ -141,7 +144,7 @@ applying the concept on a project, needs no other paper or video.
 | 1 | **Self-contained**: every concept is explained in this chapter or a linked earlier chapter | Read only this chapter and its prerequisites; no external source is needed |
 | 2 | **Rule → figure → consequence** in every section | Every figure is preceded by the rule it shows |
 | 3 | **Holds under deeper questioning**: no claim breaks when probed one level deeper | Each "why" has its one-sentence reason in the text, not just an assertion |
-| 4 | **Project hook**: a decision procedure, RTL structure, constraint or check the reader can apply | It's present as a table, code block or checklist |
+| 4 | **Project hook** (structure chapters only): a decision procedure, RTL structure, constraint or check the reader can apply | Present as a table, code block or checklist; a concept chapter has none and passes |
 | 5 | **Runnable artifact** where the topic has one (RTL + a testbench that fails without the fix, or a script) | `make` or `python3` runs it from a clean clone |
 | 6 | **Figures render everywhere**: SVG from `tools/`, no Mermaid | Check in VS Code preview and on GitHub |
 | 7 | **Key takeaways**: 5–6 bullets that match the text | Every bullet maps to a section |

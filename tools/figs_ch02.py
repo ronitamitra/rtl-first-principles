@@ -244,7 +244,7 @@ def fig_sync_budget():
     # budget arrow
     by = y + 132
     b.append(darrow(ax.x(tcq), by, ax.x(win0), BAD))
-    b.append(text((ax.x(tcq) + ax.x(win0)) / 2, by + 16, "resolution time t_r = T − t_cq − t_setup", 12, "middle", BAD, "bold"))
+    b.append(text((ax.x(tcq) + ax.x(win0)) / 2, by + 16, "resolution time t_r = T − t_cq − t_setup − skew/jitter", 12, "middle", BAD, "bold"))
     b.append(text(ax.x(17.5), yy + 16, "resolved before FF2's window ✔", 11.5, "middle", OK, "bold"))
     return svg(760, y + 214, "".join(b))
 
@@ -254,7 +254,6 @@ def main():
     figs = {
         "ch02_flop_steps.svg": fig_flop_steps(),
         "ch02_resolution.svg": fig_resolution(),
-        "ch02_probability.svg": fig_probability(),
         "ch02_sync_budget.svg": fig_sync_budget(),
     }
     for name, s in figs.items():

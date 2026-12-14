@@ -161,10 +161,10 @@ set_max_delay 6.0 -ignore_clock_latency \
 
 - **Generated, not primary:** never put `create_clock` on a divider output. It drops the parent
   tree's delay and hides the relationship from STA and the CDC tool.
-- **`-allow_paths`:** without it, an asynchronous group removes every path between the groups and
+- **`-allow_paths` (PrimeTime option):** without it, an asynchronous group removes every path between the groups and
   overrides `set_max_delay`. Vivado has no such option; there, crossings that need a limit stay out
   of the group and get `set_max_delay -datapath_only`.
-- **`-ignore_clock_latency`:** clock tree delays between unrelated clocks mean nothing, so the
+- **`-ignore_clock_latency` (PrimeTime option):** clock tree delays between unrelated clocks mean nothing, so the
   limit covers the data path only. STA also runs hold checks on these paths, which are just as
   meaningless; chapter 9 shows how each tool handles them.
 - **One clock per tile:** with a single `clk_npu`, STA times tile-to-tile paths as ordinary

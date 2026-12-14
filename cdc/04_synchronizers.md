@@ -74,7 +74,7 @@ lowest voltage that dynamic voltage and frequency scaling (DVFS) uses:
 - **The needed resolution time barely moves.** It depends on the target through a logarithm.
   Doubling f_data or the fleet adds 0.7 τ.
 - **The stage budget is what moves.** A faster destination clock shrinks it; a slower corner
-  inflates τ. A 3 GHz core needs 4 stages, which matches chapter 2's 3FF fleet MTBF of 582 years
+  inflates τ. A 3 GHz core needs 4 stages, which matches chapter 2's 3FF fleet MTBF of 1.4 years
   falling short of 1,000.
 - **τ follows the library, not the RTL.** Published 65 nm simulations show τ about 3.4× higher in a
   low-power process flavour than in a high-performance one, 1.8× higher at the slow-slow corner,
@@ -105,7 +105,7 @@ MTBF calculation assumed.
 3. **FF1 drives only FF2, through the shortest wire.** Logic, wire and extra load between the stages
    are subtracted from t_r, and t_r sits in an exponent. At τ = 20 ps, 100 ps of extra wire divides
    MTBF by e⁵ ≈ 150; at chapter 2's low-voltage operating point that takes the fleet MTBF from about
-   300 days to 2.
+   7 days to about an hour.
 4. **Fan out only after the last stage.** One synchronizer per signal. A synchronizer per consumer
    makes the copies disagree for a cycle (divergence, chapter 3).
 5. **Reset the stages to the source flop's reset value** (§4.4).

@@ -14,7 +14,8 @@
 
 ## N.x Project hook
 
-<!-- Decision procedure, RTL structure, constraint or check the reader applies on a project. -->
+<!-- Decision procedure, RTL structure, constraint or check the reader applies on a project.
+     Structure chapters only: delete this section in a concept chapter (e.g. ch 2). -->
 
 ---
 
