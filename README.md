@@ -1,53 +1,76 @@
 # RTL First Principles
 
-A golden reference for front-end RTL design, written for a **senior ASIC RTL
-engineer** coming back to a topic for interviews, a new project, or to revise
-concepts.
+*By Ronita Mitra*
 
-Every concept is taught through **what it does to the design**, not as a
-definition. Every design choice is justified in terms of **timing, power, and
-area** (T/P/A).
+Front-end RTL design explained from the physics up, with every claim backed by a simulation you can
+run. The first series covers **clock domain crossing (CDC)**: why a flop sampling another clock's
+signal can fail, what each standard structure costs in timing, power and area, and how to prove it
+works.
 
-## How this repo is used
+![Metastable events per synchronizer stage, measured in simulation against the MTBF formula](cdc/figures/ch06_measured.svg)
 
-| Purpose | Where |
-|---|---|
-| Study, in dependency order | `cdc/` chapters, numbered `01_` to `12_` (start at [cdc/README.md](cdc/README.md)) |
-| Synthesizable reference code | `cdc/rtl/` |
-| Self-checking testbenches and simulation models | `cdc/tb/` |
-| Simulation and lint targets | `sim/Makefile` |
-| Figure generators and calculators (for example `mtbf.py`) | `tools/` |
-| Interview drill questions | `cdc/interview/` |
-| Citations (one entry per source, referenced by key) | `references/` |
-| Chapter skeleton to copy | `templates/chapter_template.md` |
+*A synchronizer stage model, run for one million cycles: each stage divides the failure count by
+the factor the MTBF formula predicts, and 0.4 ns of logic between stages costs 7×
+([chapter 6](cdc/06_synchronizers.md)).*
 
-## Topics
+## What's here now
 
-| # | Topic | Status |
+| Read | The question it answers | Run it |
 |---|---|---|
-| 1 | [Clock Domain Crossing (CDC)](cdc/README.md) | in progress |
-| 2 | Reset design and RDC | planned (CDC chapter 11 is the bridge) |
-| 3 | Low-power RTL (clock gating, power domains) | planned |
-| 4 | Pipelining and timing closure from RTL | planned |
+| [01 · Clock sources](cdc/01_clock_sources.md) | Why does an SoC have dozens of clocks, and which pairs need CDC hardware? | — |
+| [05 · Metastability and MTBF](cdc/05_metastability_mtbf.md) | Why can't metastability be prevented, and how rare must failures be across a fleet of chips? | `python3 tools/mtbf.py` |
+| [04 · CDC failure modes](cdc/04_failure_modes.md) | What still goes wrong with a synchronizer in place, and why does RTL simulation pass anyway? | `make -C sim ch04` |
+| [06 · Synchronizers](cdc/06_synchronizers.md) | What does each synchronizer stage buy, and what can synthesis, DFT or placement break? | `make -C sim ch06` |
 
-## Running the code
+Read them in this order: 01 → 05 → 04 → 06. The full CDC series, with what comes next, is in
+[cdc/README.md](cdc/README.md).
 
-Requires [Icarus Verilog](https://steveicarus.github.io/iverilog/) 12+ (simulation),
-[Yosys](https://yosyshq.net/yosys/) (lint) and Python 3 (figures, MTBF calculator).
-Every testbench checks its own results and exits non-zero on a mismatch.
+## Quick start
+
+Needs [Icarus Verilog](https://steveicarus.github.io/iverilog/) 12+,
+[Yosys](https://yosyshq.net/yosys/) and Python 3.
 
 ```sh
-make -C sim list          # list the targets
-make -C sim ch04          # chapter 4: CDC failure modes, RTL vs physical model
-make -C sim ch06          # chapter 6: synchronizer, RTL vs metastability model
-make -C sim lint          # yosys synthesis check of cdc/rtl
-make -C sim all           # everything
-python3 tools/mtbf.py     # chapter 5: MTBF table (--help for your own numbers)
+brew install icarus-verilog yosys        # macOS; on Ubuntu 24.04: sudo apt install iverilog yosys
+make -C sim all                          # every testbench and the lint check
 ```
 
-## Conventions
+Every testbench checks its own numbers against the chapter and exits non-zero on a mismatch. A
+clean run ends with:
 
-- Writing rules: [STYLE_GUIDE.md](STYLE_GUIDE.md)
-- Citations: keys like `[Cummings08]`, defined in
-  [references/cdc.md](references/cdc.md). Never cite a URL inline. Cite the key.
-- RTL: SystemVerilog-2012 subset that both `iverilog -g2012` and `yosys` accept.
+```
+  CHECK PASS: results match chapter 4
+  CHECK PASS: results match chapter 4
+  CHECK PASS: results match chapter 6
+  CHECK PASS: results match chapter 6
+lint: OK (cdc_sync synthesizes to 2 flops and nothing else)
+```
+
+`make -C sim list` shows the individual targets.
+
+## Repository layout
+
+| Folder | Contents |
+|---|---|
+| `cdc/` | Chapters and their figures |
+| `cdc/rtl/` | Synthesizable reference RTL |
+| `cdc/tb/` | Self-checking testbenches and simulation models |
+| `sim/` | Simulation and lint targets |
+| `tools/` | Figure generators and calculators |
+| `references/` | Bibliography for each series |
+
+## Roadmap
+
+CDC is in progress (4 of 13 chapters written). Planned series after it: reset design and RDC,
+low-power RTL, and pipelining and timing closure from RTL.
+
+## About
+
+Written by **Ronita Mitra** ([@ronitamitra](https://github.com/ronitamitra)), a senior engineer
+navigating learning through experience. Each chapter is a topic worked through from first principles
+and checked in simulation before it is written down. Corrections and questions are welcome as GitHub
+issues. Writing rules are in [STYLE_GUIDE.md](STYLE_GUIDE.md); RTL uses the
+SystemVerilog-2012 subset that both Icarus Verilog and Yosys accept.
+
+Code (`.sv`, `.py`, `Makefile`) is under the [MIT licence](LICENSE). Text and figures are under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

@@ -1,11 +1,47 @@
 # Clock Domain Crossing (CDC)
 
-A flop samples reliably only when its input is stable across a small window around the clock edge.
-Within one clock domain, STA guarantees that on every path. Between clocks with no fixed phase
-relationship no timing closure can guarantee it, so the capturing flop will sometimes go metastable.
-A synchronizer removes that risk but not the functional ones: pulses lost or counted twice, buses
-read as values the source never held, copies of one signal that disagree for a cycle. CDC design
-handles both in six steps:
+A modern SoC runs dozens of clocks, and every signal passed from one clock to another can be sampled
+at the wrong moment. This series explains what fails when that happens, which structures prevent it,
+and what each one costs, with a runnable testbench behind every claim.
+
+**Start here:** [01 · Clock sources](01_clock_sources.md) → [05 · Metastability and MTBF](05_metastability_mtbf.md) → [04 · CDC failure modes](04_failure_modes.md) → [06 · Synchronizers](06_synchronizers.md).
+Chapters are numbered by topic; this is the order in which each builds on the last.
+
+## Written
+
+| Chapter | The question it answers | Code |
+|---|---|---|
+| [01 · Clock sources](01_clock_sources.md) | Why does an SoC have dozens of clocks, and which clock pairs need CDC hardware? | [Figure script](../tools/figs_ch01.py) |
+| [05 · Metastability and MTBF](05_metastability_mtbf.md) | Why can't metastability be prevented, and how rare must failures be across a fleet of chips? | [MTBF calculator](../tools/mtbf.py) |
+| [04 · CDC failure modes](04_failure_modes.md) | What still goes wrong with a synchronizer in place: lost and duplicated pulses, corrupted buses, diverging copies, glitches. Why does RTL simulation pass anyway? | [Failure testbench](tb/tb_cdc_failures.sv) · `make -C sim ch04` |
+| [06 · Synchronizers](06_synchronizers.md) | What does each stage buy (measured), how many stages are enough, and what can synthesis, DFT or placement break? | [`cdc_sync`](rtl/cdc_sync.sv) + [metastability-model testbench](tb/tb_cdc_sync.sv) · `make -C sim ch06` |
+
+All four are drafts: complete, and open to corrections.
+
+## Coming next
+
+| Chapter | Topic |
+|---|---|
+| 07 · Single-bit crossings | Required pulse width; toggle and pulse synchronizers; edge detectors; req/ack handshake |
+| 03A · Timing window and STA | How STA times clock pairs; clock groups; false path vs max delay |
+| 08 · Multi-bit crossings | Reconvergence; consolidation; MCP; mux recirculation; Gray codes |
+| 09 · Asynchronous FIFO | Gray pointers; full/empty flags; depth calculation |
+| 02 · Clock relationships | Synchronous, ratioed, mesochronous, plesiochronous, asynchronous |
+| 03 · Dividers, enables, gating | Clock enable vs ICG vs divider; glitch-free clock mux |
+| 10 · Constraints and signoff | Constraint recipe per structure; CDC tool flow; hierarchical signoff |
+| 11 · Reset domain crossing | Reset synchronizer; recovery/removal; RDC |
+| 12 · Low-power CDC | Power-domain crossings; isolation; level shifters |
+
+Listed in writing order.
+
+## How the series fits together
+
+A flop samples correctly only if its input is stable in a small window around the clock edge. Inside
+one clock domain, static timing analysis (STA) guarantees that. Between clocks with no fixed phase
+relationship nothing can, so the capturing flop sometimes goes metastable. A synchronizer makes those
+failures rare enough to ignore over a product's lifetime, but it does nothing for the functional
+failures: pulses lost or counted twice, buses read as values the source never held, copies of one
+signal that disagree for a cycle. CDC design handles both in six steps:
 
 1. **Classify every clock pair:** only pairs with no fixed phase relationship need CDC hardware
    (chapters 1–3).
@@ -23,22 +59,4 @@ handles both in six steps:
 Resets and power domains create crossings of their own, even between flops on one clock
 (chapters 11–12).
 
-## Chapters
-
-| Chapter | Core topic | Code | Status |
-|---|---|---|---|
-| [01 · Clock sources](01_clock_sources.md) | Why SoCs have many clocks; phase relationship as the CDC test; classifying clock pairs; SoC clock map | Figure script | Done |
-| 02 · Clock relationships | Synchronous, ratioed, mesochronous, plesiochronous, asynchronous; beat frequency; quasi-static signals | — | Planned |
-| 03 · Dividers, enables, gating | Clock enable vs ICG vs divider cost; glitch-free clock mux | Glitch-free clock mux + testbench | Planned |
-| 03A · Timing window and STA | Setup/hold window; how STA times clock pairs; clock groups; false path vs max-delay | SDC examples | Planned |
-| [04 · CDC failure modes](04_failure_modes.md) | Data loss, duplication, multi-bit skew, divergence and reconvergence, glitches, multi-clock fan-in; why RTL simulation misses them | [Failure testbench](tb/tb_cdc_failures.sv) (`make -C sim ch04`) | Draft |
-| [05 · Metastability and MTBF](05_metastability_mtbf.md) | How a flop resolves; MTBF formula; 2FF vs 3FF in numbers | [MTBF script](../tools/mtbf.py) | Draft |
-| [06 · Synchronizers](06_synchronizers.md) | What each stage buys (measured); stage count from MTBF; RTL rules; reset; synthesis, DFT and placement; CDC tool recognition | [`cdc_sync`](rtl/cdc_sync.sv) + [metastability-model testbench](tb/tb_cdc_sync.sv) (`make -C sim ch06`) | Draft |
-| 07 · Single-bit crossings | Level, pulse and toggle synchronizers; req/ack handshake | Pulse sync, handshake + testbench | Planned |
-| 08 · Multi-bit crossings | Reconvergence; consolidation; MCP; mux-recirculation; Gray codes | MCP, mux sync, Gray counter + testbench | Planned |
-| 09 · Asynchronous FIFO | Gray pointers; full/empty flags; depth calculation | Parameterized async FIFO + testbench | Planned |
-| 10 · Constraints and signoff | Constraint recipe per structure; CDC tool flow; IP vs SoC (hierarchical) signoff | SDC recipes | Planned |
-| 11 · Reset domain crossing | Reset synchronizer; recovery/removal; RDC | Reset synchronizer + testbench | Planned |
-| 12 · Low-power CDC | Power-domain crossings; isolation; level shifters; clock-gated synchronizers | — | Planned |
-
-Interview Q&A for each chapter lives in [`interview/`](interview/).
+Sources are listed in [references/cdc.md](../references/cdc.md).
