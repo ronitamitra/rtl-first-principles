@@ -1,15 +1,17 @@
 # 02 — Metastability and MTBF
 
-> **Status:** draft for review · **Prerequisites:** [01 — Clock sources](01_clock_sources.md) · **Code:** [`tools/mtbf.py`](../tools/mtbf.py)
+**Run it:** `python3 tools/mtbf.py` ([source](../tools/mtbf.py))
 
-Every flop that samples an asynchronous signal goes metastable some of the time. No design technique
-prevents this: the data edge drifts through every phase of the capture clock (chapter 1), so sooner
-or later it lands inside the capture window. CDC design therefore does not try to avoid
-metastability. It makes an unresolved value reaching downstream logic so rare that it never happens
-in the product's lifetime, across every chip shipped. The measure is the mean time between failures
-(MTBF): it grows exponentially with the time a flop is given to resolve, so a few hundred
-picoseconds of extra settling time buys orders of magnitude, and every lever that moves it has a
-cost in latency, area or power.
+Every flop that samples an asynchronous signal goes metastable some of the time. No design
+technique prevents this. The data edge drifts through every phase of the capture clock (chapter 1),
+so sooner or later it lands inside the capture window.
+
+Clock domain crossing (CDC) design therefore aims at something else: an unsettled value must reach
+downstream logic so rarely that it never happens in the product's lifetime, on any chip shipped.
+The measure is the mean time between failures (MTBF).
+
+MTBF grows exponentially with the time a flop is given to settle. A few hundred picoseconds of
+extra time buys orders of magnitude, and every way of getting it costs latency, area or power.
 
 ## 2.1 Why a flop can hang
 
@@ -25,7 +27,8 @@ If D settled well before the edge, n1 is a clean 0 or 1 and the loop simply hold
 the loop closes on a level near halfway (panels 3 and 4). From then on, only the loop decides.
 
 The loop has two stable states (0 and 1) and one unstable balance point, where both nodes sit at
-V_DD/2. Late data leaves it near that balance point, offset from it by a small voltage ΔV₀. The loop's gain then amplifies the offset exponentially:
+V_DD/2. Late data leaves it near that point, offset by a small voltage ΔV₀. The loop's gain then
+amplifies the offset exponentially:
 
 **ΔV(t) = ΔV₀ · e^(t/τ)**
 
@@ -61,7 +64,10 @@ window T_W. With transitions arriving at f_data per second and capture edges at 
 
 T_W is an effective aperture, measured when the cell is characterized, and it is a few tens of
 picoseconds or less. It is much smaller than the library setup + hold time, which includes
-margin. Using setup + hold for T_W overstates the event rate.
+margin.
+
+> **Common mistake:** using the library setup + hold time as T_W. It overstates the event rate,
+> and the stage count chosen from it is more conservative than it needs to be.
 
 f_data counts **every** transition on the crossing wire, glitches included. Combinational logic in
 front of the first flop can toggle several times per source cycle, multiplying f_data. This is the
@@ -78,6 +84,8 @@ FF1's output must settle before FF2's setup window. The time it gets is the reso
 
 **t_r = T_clk − t_cq − t_setup**
 
+Here t_cq is FF1's clock-to-Q delay and t_setup is FF2's setup time.
+
 Each additional stage adds another (T_clk − t_cq − t_setup). Any wire or logic delay between the
 stages is subtracted. A failure is a metastable event (§2.3) that is still unresolved after t_r
 (§2.2):
@@ -90,9 +98,11 @@ time and τ dominate the result.
 ## 2.5 Numbers at real operating points
 
 Parameters (illustrative, typical of recent nodes): τ = 10 ps at nominal voltage, and 20 ps at the
-low-voltage DVFS corner. T_W = 20 ps, t_cq + t_setup = 60 ps, f_data = 50 MHz. The fleet is an AI
-cluster of 10,000 chips with 1,000 synchronizers each. The fleet MTBF is the single-synchronizer
-MTBF divided by 10⁷, because the failure rates of independent synchronizers add.
+lowest voltage that dynamic voltage and frequency scaling (DVFS) uses. T_W = 20 ps,
+t_cq + t_setup = 60 ps, f_data = 50 MHz.
+
+The fleet is an AI cluster of 10,000 chips with 1,000 synchronizers each. Fleet MTBF is the
+single-synchronizer MTBF divided by 10⁷, because the failure rates of independent synchronizers add.
 
 | f_clk | Stages | Corner | t_r | t_r / τ | MTBF, one synchronizer | MTBF, whole fleet |
 |---|---|---|---|---|---|---|
@@ -114,6 +124,9 @@ library's values.
 - **The fleet is the unit of sign-off.** A per-synchronizer MTBF of 8 million years is not enough
   when 10 million synchronizers run in parallel.
 
+> **Common mistake:** checking MTBF at nominal voltage for one synchronizer. The same 2FF at 1 GHz
+> that looks safe there fails every ~10 months across the fleet at the low-voltage corner.
+
 ## 2.6 Levers and their cost
 
 | Lever | Effect on MTBF | Timing | Power | Area |
@@ -122,8 +135,8 @@ library's values.
 | Use a library synchronizer cell | Smaller τ and T_W (high-gain loop) | None | Slightly higher | Larger cell |
 | Place stages adjacent, nothing between them | Keeps the full t_r | Placement constraint | None | None |
 | Register the signal in the source domain | Lowers f_data (removes glitches) | +1 source cycle | +1 flop | +1 flop |
-| Faster (low-Vt) devices for synchronizer flops | Smaller τ | None | More leakage | None |
-| Keep scan and reset muxes out of the stage-to-stage path | Keeps t_r and τ | DFT handled around the cell | None | None |
+| Faster, low-threshold-voltage (low-Vt) transistors for synchronizer flops | Smaller τ | None | More leakage | None |
+| Keep scan and reset muxes out of the stage-to-stage path | Keeps t_r and τ | Test logic (DFT, design for test) handled around the cell | None | None |
 
 Every lever except the added stage keeps latency unchanged. Stage count is the main decision, and
 it is made per crossing from the receiving clock frequency and the worst corner.
@@ -141,8 +154,9 @@ uncertainty (chapters 3 and 4).
 4. Compute the MTBF per synchronizer, add the failure rates of all synchronizers on the chip, and
    multiply the rate by the number of chips shipped.
 5. Choose N per crossing so that the fleet MTBF stays well beyond the product's lifetime.
-6. Make implementation keep the assumptions: use synchronizer cells, set don't-touch, place the
-   stages adjacent, and bound the delay between them (chapters 4 and 9).
+6. Make implementation keep the assumptions: use synchronizer cells, mark them don't-touch so
+   synthesis leaves them alone, place the stages adjacent, and bound the delay between them
+   (chapters 4 and 9).
 
 ---
 

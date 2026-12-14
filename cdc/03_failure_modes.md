@@ -1,15 +1,14 @@
 # 03 — CDC failure modes
 
-> **Status:** draft for review · **Prerequisites:** [01 — Clock sources](01_clock_sources.md), [02 — Metastability and MTBF](02_metastability_mtbf.md) · **Code:** [`cdc/tb/tb_cdc_failures.sv`](tb/tb_cdc_failures.sv), run with `make -C sim ch03`
+**Run it:** `make -C sim ch03` ([testbench](tb/tb_cdc_failures.sv))
 
 A synchronizer makes an asynchronous crossing safe from metastability (chapter 2). It does not make
-the crossing functionally correct. Silicon escapes from CDC bugs are almost never a flop stuck at
-V_DD/2. They are a pulse that never arrived, a request executed twice, a pointer read as a value it
-never held, or two blocks that disagree for one cycle. Each follows from how a destination domain
-samples a signal it does not share a clock with, and most of them pass zero-delay RTL simulation.
-Each failure mode has one mechanism and one structure that removes it, and RTL regressions miss
-most of them because zero-delay simulation never samples a signal mid-transition. A testbench
-reproduces the five basic ones.
+the crossing functionally correct. Clock domain crossing (CDC) bugs that reach silicon are almost
+never a flop stuck at V_DD/2.
+
+They are a pulse that never arrived, a request executed twice, a pointer read as a value it never
+held, or two blocks that disagree for one cycle. Each has one mechanism and one structure that
+removes it. Most pass zero-delay RTL simulation; the testbench here reproduces the five basic ones.
 
 ## 3.1 What a crossing delivers
 
@@ -39,18 +38,21 @@ than the destination period can fall entirely between two edges.
 
 ![A 2.5 ns pulse falls between 100 MHz edges and is lost; a second pulse overlaps an edge and is captured](figures/ch03_pulse_loss.svg)
 
-A 400 MHz DMA engine that signals "transfer done" with a one-cycle pulse into a 100 MHz interrupt
-controller loses about three interrupts in four. The testbench measures 259 of 1000 received. The
-loss rate is the pulse width divided by the destination period, so it changes with the clock
-ratio. Under DVFS the ratio moves at runtime: a crossing that works at nominal frequencies can drop
-events once the destination is scaled down.
+A 400 MHz direct memory access (DMA) engine signals "transfer done" with a one-cycle pulse into a
+100 MHz interrupt controller. About three interrupts in four are lost: the testbench receives 259
+of 1000. The loss rate is the pulse width divided by the destination period, so it follows the
+clock ratio, and under dynamic voltage and frequency scaling (DVFS) that ratio moves at runtime.
 
-Making the pulse longer than one destination period is necessary, not sufficient. To be sampled
-at a clean edge the signal must span a full destination period plus the sampling window. Practice
-is to hold it for at least 1.5 destination periods at the slowest destination frequency (chapter 5).
+A pulse longer than one destination period is necessary, not sufficient. To be sampled at a clean
+edge it must span a full destination period plus the sampling window. In practice, designs hold it
+for at least 1.5 destination periods at the slowest destination frequency (chapter 5).
+
 Stretching fixes the width but not the rate: two events closer together than the synchronizer
 latency merge into one. Event streams need a toggle synchronizer or a request/acknowledge handshake
 (chapter 5).
+
+> **Common mistake:** sizing the stretched pulse at nominal frequencies. When DVFS slows the
+> destination clock, the pulse is shorter than one period again.
 
 ## 3.3 Duplication: slow to fast
 
@@ -60,10 +62,11 @@ seen high on every fast edge it spans.
 ![A 100 MHz pulse stays high for four 400 MHz cycles; counting the level counts it four times](figures/ch03_duplication.svg)
 
 The synchronized level is correct. The failure is in the consumer: logic that treats "high this
-cycle" as "one event" acts once per destination cycle. A CPU writes a start bit through the
-100 MHz APB configuration bus into a 400 MHz DMA engine, and the engine launches four descriptors.
-A credit return counted four times lets the sender overrun the receiver's buffer. The testbench
-counts 3994 events for 1000 pulses.
+cycle" as "one event" acts once per destination cycle. The testbench counts 3994 events for 1000
+pulses.
+
+> **Common mistake:** using a synchronized level as a start strobe. A CPU writes a start bit over
+> the 100 MHz configuration bus into a 400 MHz DMA engine, and the engine launches four transfers.
 
 The event is the edge of the synchronized signal, not its level. An edge detector after the
 synchronizer (one flop and one gate) produces a single-cycle pulse per event (chapter 5).
@@ -78,15 +81,17 @@ is then a mix of old and new bits.
 ![Counter steps 7 to 8; a destination edge between bit arrivals captures 1110 = 14](figures/ch03_bus_skew.svg)
 
 The figure exaggerates the skew for readability. On silicon it is a few hundred picoseconds of
-routing and clock-to-Q difference, and STA does not bound it on an asynchronous path unless the
+routing and clock-to-Q difference, and static timing analysis (STA) does not bound it on an asynchronous path unless the
 path is constrained (chapter 9). Metastability makes it worse: even with zero skew, every bit that
 changes inside the window resolves to old or new independently.
 
-A binary counter is the worst case, because one increment can flip every bit (0111 → 1000, or
-1111 → 0000). The testbench crosses a 4-bit binary counter bit by bit and reads 60 values that were
-never in the source in 1000 steps, including 1 → 2 read as 0 and 3 → 4 read as 6. If that counter
-is an asynchronous FIFO write pointer, the read side computes a wrong fill level: it reads entries
-that were never written, or reports empty while data is waiting.
+A binary counter is the worst case, because one increment can flip every bit (0111 → 1000). The
+testbench crosses a 4-bit binary counter bit by bit and reads 60 values the source never held in
+1000 steps, such as 1 → 2 read as 0 and 3 → 4 read as 6.
+
+> **Common mistake:** synchronizing the binary write pointer of an asynchronous FIFO (first-in,
+> first-out buffer) bit by bit. The read side computes a wrong fill level: it reads entries that
+> were never written, or reports empty while data waits.
 
 The fixes make at most one bit uncertain, or hold the data stable while one control signal crosses:
 
@@ -114,11 +119,12 @@ different times.
 
 ![One go signal enters two 2FF synchronizers; go_a rises one cycle before go_b](figures/ch03_divergence.svg)
 
-The disagreement lasts one cycle, which is enough when the two consumers run a joint protocol. A
-power-down request from the PMU, synchronized separately in a CPU cluster's clock controller and in
-its L2 cache controller, lets one block enter its low-power handshake a cycle before the other. If
-the protocol assumes they move together, the handshake can deadlock. In the testbench, two copies
-of one signal disagree on 108 destination cycles across 1000 transitions.
+The disagreement lasts one cycle, which is enough when the two consumers run a joint protocol. In
+the testbench, two copies of one signal disagree on 108 destination cycles across 1000 transitions.
+
+> **Common mistake:** letting each block synchronize a shared request itself. If a CPU cluster's
+> clock controller and its L2 cache controller each synchronize the same power-down request, one
+> starts its low-power handshake a cycle early, and the handshake can deadlock.
 
 Synchronize once and fan the synchronized signal out (chapter 4). For signals that must arrive
 together, combine them in the source domain into one control, or carry them with an MCP or
@@ -126,31 +132,35 @@ handshake structure (chapter 6).
 
 ## 3.6 Glitches from logic before the crossing
 
-Inside one clock domain, a combinational glitch is harmless: STA guarantees the output settles
-before the next capture edge, so no flop ever samples the glitch. A destination domain samples at
+Inside one clock domain, a combinational glitch is harmless: STA checks that the output settles
+before the next capture edge, so no flop samples the glitch. A destination domain samples at
 arbitrary times relative to the source, so it samples glitches too.
 
 ![busy = a OR b glitches low when a falls before b rises; a destination edge samples the glitch as idle](figures/ch03_glitch.svg)
 
 An always-on power controller reads `busy = dma_busy | xfer_pending` from a 400 MHz subsystem to
 decide when to power it down. When one flop clears on the same edge that the other sets, `busy`
-can dip low for a fraction of a nanosecond. If a destination edge lands in the dip, the controller
-sees "idle" and gates power in the middle of a transfer. In the testbench, 66 false idle cycles are
-seen in 1000 swaps, and none when `busy` is flopped in the source domain.
+can dip low for a fraction of a nanosecond.
 
-Glitches also raise the transition rate f_data on the crossing wire, which lowers MTBF
-(chapter 2). Logic optimization can restructure a hazard-free RTL expression into a glitchy netlist,
-so the rule is structural: a crossing must leave the source domain directly from a flop (chapter 4).
+If a destination edge lands in the dip, the controller sees "idle" and cuts power in the middle of
+a transfer. The testbench sees 66 false idle cycles in 1000 swaps, and none when `busy` is flopped
+in the source domain. Glitches also raise the transition rate on the crossing wire, which lowers
+the mean time between failures (MTBF, chapter 2).
+
+> **Common mistake:** relying on a hazard-free RTL expression. Synthesis can restructure it into
+> a netlist that glitches, so the rule is structural: a crossing leaves the source domain directly
+> from a flop (chapter 4).
 
 > **Timing:** +1 source cycle of latency. **Power:** one flop toggling at the signal's rate.
 > **Area:** one flop per crossing signal.
 
 ### Multi-clock fan-in
 
-Logic before a crossing is worse when its inputs come from two clock domains. With one source clock,
-the inputs change together and the output glitches only just after a source edge. With two, the inputs
-change at any offset from each other, so the output can produce a pulse of any width at any time. No
-clock owns that output: a flop in either source domain would sample the other domain's signal
+Logic before a crossing is worse when its inputs come from two clock domains. With one source
+clock, the inputs change together and the output glitches only just after a source edge. With two,
+the inputs change at any offset from each other, so the output can pulse at any width and any time.
+
+No clock owns that output: a flop in either source domain would sample the other domain's signal
 asynchronously.
 
 ![idle = cpu_idle AND dma_idle merges two clock domains before the synchronizer and produces a runt pulse; the fix synchronizes cpu_idle into clk_dma, computes idle there and flops it](figures/ch03_multiclock_fanin.svg)
@@ -170,10 +180,12 @@ reports busy.
 ## 3.7 Why zero-delay RTL simulation misses them
 
 An RTL simulator has no setup/hold window, no wire delay and no metastability. A flop takes exactly
-the value present at its clock edge. Every bit of a bus driven by flops on the same edge changes in
-the same time step. Combinational logic settles in zero time, so a glitch has zero width and no
-destination edge can land in it. The RTL model of the crossing is therefore an ideal sampler, and
-only the failures caused by sampling rate (fact 1) can show.
+the value present at its clock edge, and every bit of a bus driven on the same edge changes in the
+same time step.
+
+Combinational logic settles in zero time, so a glitch has zero width and no destination edge can
+land in it. RTL therefore models the crossing as an ideal sampler, and only failures caused by
+sampling rate (fact 1) can show.
 
 The testbench runs every experiment twice: once as zero-delay RTL, and once with per-wire delays
 and a first-flop model that resolves to the old or new value at random when D changes less than
@@ -200,7 +212,7 @@ than a real cell's aperture so that events appear within 1000 transfers; the mec
   ordering, not on the design. Asynchronous clocks in a testbench need non-integer periods or a
   phase offset.
 
-Gate-level simulation with SDF delays shows skew and glitches. But the first synchronizer flop then
+Gate-level simulation with back-annotated delays (an SDF file) shows skew and glitches. But the first synchronizer flop then
 reports timing violations and drives X, which must be handled explicitly (chapter 9).
 
 ## 3.8 How each failure is caught

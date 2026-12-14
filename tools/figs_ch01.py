@@ -65,130 +65,7 @@ def fig_setup_hold():
     return svg(760, bottom + 26, "".join(b))
 
 
-# ---------------------------------------------------------------- figure 3: enable, ICG, divider
-def flop(x, y, w=46, h=56, label="FF"):
-    o = rect(x, y, w, h, "#ffffff", INK, rx=3)
-    o += text(x + 6, y + 16, "D", 11) + text(x + w - 6, y + 16, "Q", 11, "end")
-    o += poly([(x, y + h - 14), (x + 8, y + h - 8), (x, y + h - 2)], INK, 1.3)
-    o += text(x + w / 2, y + h + 14, label, 11, "middle", MUTED)
-    return o
-
-
-def fig_enable_icg():
-    b = []
-    # panel titles
-    for x, t in ((20, "a · Clock enable"), (275, "b · ICG (clock gating)"), (530, "c · Divider")):
-        b.append(text(x, 24, t, 14, "start", INK, "bold"))
-    # (a) mux + flop with feedback
-    mx, my = 60, 55
-    b.append(f'<polygon points="{mx},{my} {mx+26},{my+12} {mx+26},{my+52} {mx},{my+64}" fill="#fff" stroke="{INK}" stroke-width="1.5"/>')
-    b.append(text(mx + 5, my + 20, "1", 10) + text(mx + 5, my + 52, "0", 10))
-    b.append(arrow(22, my + 16, mx, my + 16) + text(22, my + 11, "d", 12))
-    b.append(arrow(mx + 13, my + 95, mx + 13, my + 58, CLK_B) + text(mx + 13, my + 108, "en", 12, "middle", CLK_B, "bold"))
-    fx, fy = 125, 60
-    b.append(arrow(mx + 26, my + 32, fx, fy + 12))
-    b.append(flop(fx, fy))
-    b.append(poly([(fx + 46, fy + 12), (fx + 70, fy + 12), (fx + 70, my + 126), (40, my + 126), (40, my + 48), (mx, my + 48)], INK, 1.5))
-    b.append(arrow(fx + 70, fy + 12, fx + 100, fy + 12) + text(fx + 104, fy + 16, "q", 12))
-    b.append(poly([(fx - 22, fy + 90), (fx - 22, fy + 49), (fx, fy + 49)], CLK_A, 2.2) + text(fx - 22, fy + 104, "clk", 12, "middle", CLK_A, "bold"))
-    b.append(text(20, 228, "D = en ? d : q. The clock still reaches", 12))
-    b.append(text(20, 244, "the flop on every edge; when en = 0", 12))
-    b.append(text(20, 260, "the flop just reloads its own value.", 12))
-    # (b) latch + AND
-    lx, ly = 300, 60
-    b.append(rect(lx, ly, 56, 60, "#ffffff", INK, rx=3) + text(lx + 28, ly + 76, "latch", 11, "middle", MUTED))
-    b.append(text(lx + 6, ly + 18, "D", 11) + text(lx + 50, ly + 18, "Q", 11, "end") + text(lx + 6, ly + 50, "G", 11))
-    b.append(arrow(lx - 30, ly + 14, lx, ly + 14, CLK_B) + text(lx - 30, ly + 9, "en", 12, "start", CLK_B, "bold"))
-    b.append(f'<circle cx="{lx-4}" cy="{ly+46}" r="3.5" fill="#fff" stroke="{INK}" stroke-width="1.3"/>')
-    gx, gy = 400, 62
-    b.append(f'<path d="M{gx},{gy} h18 a22,22 0 0 1 0,44 h-18 z" fill="#fff" stroke="{INK}" stroke-width="1.5"/>')
-    b.append(text(gx + 20, gy + 60, "AND", 11, "middle", MUTED))
-    b.append(arrow(lx + 56, ly + 14, gx, gy + 12))
-    b.append(poly([(lx - 30, ly + 104), (gx - 18, ly + 104), (gx - 18, gy + 34), (gx, gy + 34)], CLK_A, 2.2))
-    b.append(poly([(lx - 18, ly + 104), (lx - 18, ly + 46), (lx - 8, ly + 46)], CLK_A, 2.2))
-    b.append(text(lx - 32, ly + 122, "clk", 12, "start", CLK_A, "bold"))
-    b.append(arrow(gx + 40, gy + 22, gx + 80, gy + 22, OK) + text(gx + 84, gy + 26, "gclk", 12, "start", OK, "bold"))
-    b.append(text(gx + 84, gy + 42, "→ flops", 11, "start", MUTED))
-    b.append(text(275, 228, "Stops the clock itself when en = 0.", 12))
-    b.append(text(275, 244, "The latch passes en only while clk is", 12))
-    b.append(text(275, 260, "low, so gclk never gets a short pulse.", 12))
-    # (c) divider
-    dx, dy = 575, 70
-    b.append(rect(dx, dy, 70, 44, "#ffffff", INK, rx=3) + text(dx + 35, dy + 27, "÷ 4", 15, "middle", INK, "bold"))
-    b.append(poly([(dx - 40, dy + 22), (dx, dy + 22)], CLK_A, 2.2) + text(dx - 42, dy + 17, "clk", 12, "start", CLK_A, "bold"))
-    b.append(arrow(dx + 70, dy + 22, dx + 120, dy + 22, CLK_B) + text(dx + 74, dy + 14, "clk_div", 12, "start", CLK_B, "bold"))
-    b.append(text(dx + 95, dy + 40, "→ flops", 11, "start", MUTED))
-    b.append(text(530, 228, "Makes a new, slower clock", 12))
-    b.append(text(530, 244, "(a generated clock) with its own", 12))
-    b.append(text(530, 260, "clock tree.", 12))
-    # waveforms
-    ax = TimeAxis(150, 745, 0, 80)
-    y0 = 300
-    b.append(line(20, y0 - 18, 745, y0 - 18, GRID, 1))
-    c, _ = clock(ax, 10, 5, y0)
-    b.append(row_label(138, y0, "clk", "100 MHz")); b.append(c)
-    b.append(row_label(138, y0 + 48, "en")); b.append(bit(ax, [(27, 1), (57, 0)], y0 + 48, 22, CLK_B))
-    # plain AND: clk & en
-    plain = [(27, 1), (30, 0), (35, 1), (40, 0), (45, 1), (50, 0), (55, 1), (57, 0)]
-    b.append(row_label(138, y0 + 96, "clk AND en", "no latch")); b.append(bit(ax, plain, y0 + 96, 22, INK))
-    for t0, t1 in ((27, 30), (55, 57)):
-        b.append(rect(ax.x(t0) - 3, y0 + 90, ax.x(t1) - ax.x(t0) + 6, 34, BAD, op=0.18))
-    b.append(text(ax.x(28.5), y0 + 136, "short pulses ✗", 11, "middle", BAD, "bold"))
-    gclk = [(35, 1), (40, 0), (45, 1), (50, 0), (55, 1), (60, 0)]
-    b.append(row_label(138, y0 + 150, "gclk", "ICG")); b.append(bit(ax, gclk, y0 + 150, 22, OK))
-    b.append(text(ax.x(64), y0 + 166, "only full pulses ✔", 11, "start", OK, "bold"))
-    c4, _ = clock(ax, 40, 5, y0 + 198, color=CLK_B)
-    b.append(row_label(138, y0 + 198, "clk_div", "÷4, 25 MHz")); b.append(c4)
-    return svg(760, y0 + 240, "".join(b))
-
-
-# ---------------------------------------------------------------- figure 4: frequency vs phase
-def fig_phase():
-    b = []
-    panels = [
-        ("1 · Derived: clk_b = clk_a ÷ 4", 10, 0, 40, 1.5, 60, "always the same offset", OK, "STA ✔"),
-        ("2 · Same PLL, 200 and 300 MHz", 5, 0, 10 / 3, 0.4, 20, "a small set that repeats", OK, "STA ✔"),
-        ("3 · Two crystals (asynchronous)", 10, 0, 9.4, 3.0, 60, "drifts through every value", BAD, "STA ✗"),
-    ]
-    ph_h = 150
-    for i, (title, Ta, pa, Tb, pb, win, verdict, vcol, sta) in enumerate(panels):
-        y = 30 + i * ph_h
-        b.append(text(20, y, title, 14, "start", INK, "bold"))
-        ax = TimeAxis(90, 470, 0, win)
-        ca, ra = clock(ax, Ta, pa, y + 14, 20, CLK_A)
-        cb, rb = clock(ax, Tb, pb, y + 70, 20, CLK_B)
-        b.append(text(80, y + 30, "clk_a", 12, "end", CLK_A, "bold") + ca)
-        b.append(text(80, y + 86, "clk_b", 12, "end", CLK_B, "bold") + cb)
-        lane = 0
-        for r in rb:
-            prev = max([a for a in ra if a <= r + 1e-9], default=None)
-            if prev is None or r <= ax.t0 + 1e-9:
-                continue
-            ly_ = y + 44 + (lane % 2) * 12
-            b.insert(0, line(ax.x(prev), y + 24, ax.x(prev), ly_, CLK_A, 1.2, "3 2").replace("/>", ' stroke-opacity="0.6"/>'))
-            b.insert(0, line(ax.x(r), ly_, ax.x(r), y + 80, CLK_B, 1.2, "3 2").replace("/>", ' stroke-opacity="0.6"/>'))
-            if ax.x(r) - ax.x(prev) > 9:
-                b.append(arrow(ax.x(prev), ly_, ax.x(r), ly_, vcol, 2.2))
-            else:
-                b.append(line(ax.x(prev), ly_, ax.x(r) + 0.5, ly_, vcol, 3))
-            lane += 1
-        b.append(text(280, y + 112, "offset = time from the last clk_a edge to each clk_b edge", 11, "middle", MUTED))
-        # offset strip
-        sx0, sx1, sy0, sy1 = 520, 735, y + 10, y + 95
-        b.append(rect(sx0, sy0, sx1 - sx0, sy1 - sy0, "#f9fafb", GRID))
-        b.append(text(sx0 - 4, sy1, "0", 10, "end", MUTED) + text(sx0 - 4, sy0 + 8, f"{Ta:g} ns", 10, "end", MUTED))
-        n = 26
-        for k in range(n):
-            off = (pb + k * Tb - pa) % Ta
-            px = sx0 + 8 + k * (sx1 - sx0 - 16) / (n - 1)
-            py = sy1 - 4 - off / Ta * (sy1 - sy0 - 8)
-            b.append(f'<circle cx="{px:.1f}" cy="{py:.1f}" r="3.3" fill="{vcol}"/>')
-        b.append(text((sx0 + sx1) / 2, sy1 + 16, "offset at each clk_b edge →", 11, "middle", MUTED))
-        b.append(text((sx0 + sx1) / 2, sy1 + 32, f"{verdict} · {sta}", 12, "middle", vcol, "bold"))
-    return svg(760, 30 + 3 * ph_h, "".join(b))
-
-
-# ---------------------------------------------------------------- figure 5: SoC clock map
+# ---------------------------------------------------------------- figure 3: SoC clock map
 def box(x, y, w, h, title, fill, stroke):
     o = rect(x, y, w, h, fill, stroke, rx=8)
     o += text(x + 10, y + 18, title, 12.5, "start", stroke, "bold")
@@ -274,40 +151,43 @@ def fig_soc_map():
     b.append(cdc_link([(24, ly + 26), (64, ly + 26)]) + text(72, ly + 30, "crossing (CDC): needs synchronizing hardware", 11.5, "start", BAD, "bold"))
     return svg(860, 590, "".join(b))
 
-# ---------------------------------------------------------------- figure 6: plesiochronous beat
-def fig_beat():
-    """Two 125 MHz clocks 100 ppm apart: the edge offset walks 0.8 ps per cycle."""
-    x0, x1, y0, y1 = 170, 730, 60, 220            # plot area
-    T0, T1, OFF = 0, 170, 8.0                     # time in us, offset in ns
-    X = lambda t: x0 + (t - T0) / (T1 - T0) * (x1 - x0)
-    Y = lambda o: y1 - o / OFF * (y1 - y0)
-    b = [text(20, 24, "Two 125 MHz crystals, 100 ppm apart: the edge offset walks 0.8 ps per cycle", 14, "start", INK, "bold")]
-    b.append(rect(x0, y0, x1 - x0, y1 - y0, "#f8fafc", GRID))
-    band = 0.55                                    # window, widened so it is visible
-    b.append(rect(x0, Y(band), x1 - x0, y1 - Y(band), WINDOW, op=0.6))
-    b.append(text(x0 + 6, Y(band) - 5, "setup/hold window (not to scale)", 11, "start", "#92400e", "bold"))
-    for o in (0, 4, 8):
-        b.append(text(x0 - 8, Y(o) + 4, f"{o:g} ns", 11, "end", MUTED))
-    for t in (0, 40, 80, 120, 160):
-        b.append(text(X(t), y1 + 16, f"{t} µs", 11, "middle", MUTED))
-    b.append(text((x0 + x1) / 2, y1 + 34, "time", 11, "middle", MUTED))
-    b.append(text(26, (y0 + y1) / 2 - 6, "offset", 11, "start", MUTED))
-    b.append(text(26, (y0 + y1) / 2 + 8, "clk_a→clk_b", 11, "start", MUTED))
-    # sawtooth: offset(t) = (6 - 0.1 t) mod 8, hits 0 at 60 and 140 us
-    segs = [(0, 60), (60, 140), (140, 170)]
-    for a, c in segs:
-        oa = (6 - 0.1 * a) % 8 or (8 if a > 0 else 0)
-        oc = oa - 0.1 * (c - a)
-        b.append(line(X(a), Y(oa), X(c), Y(oc), CLK_A, 2.2))
-        if c in (60, 140):
-            b.append(line(X(c), Y(0), X(c), Y(8), CLK_A, 1, "3 3"))
-            tin = c - band / 0.1
-            b.append(line(X(tin), Y(band), X(c), Y(0), BAD, 4))
-    b.append(darrow(X(60), y0 - 12, X(140), INK))
-    b.append(text(X(100), y0 - 18, "beat period 80 µs = 1 / |f₁ − f₂| = 1 / 12.5 kHz", 12, "middle", INK, "bold"))
-    b.append(text(X(60) + 10, Y(2.6), "burst: about 25 consecutive", 11.5, "start", BAD, "bold"))
-    b.append(text(X(60) + 10, Y(2.6) + 14, "edges inside a 20 ps window", 11.5, "start", BAD, "bold"))
-    return svg(760, y1 + 46, "".join(b))
+
+# ---------------------------------------------------------------- figure 4: clocks inside one IP
+def fig_ip_clocks():
+    b = []
+    b.append(rect(150, 40, 480, 320, "#ffffff", INK, rx=10))
+    b.append(text(164, 62, "Ethernet MAC IP: four clocks inside one block", 13.5, "start", INK, "bold"))
+    # domains
+    b.append(box(170, 76, 190, 104, "Host interface · clk_axi", "#dbeafe", CLK_A))
+    b.append(node(182, 110, 166, 50, "DMA, AXI master", "400 MHz"))
+    b.append(box(170, 236, 190, 104, "Registers · clk_apb", "#f3f4f6", "#4b5563"))
+    b.append(node(182, 270, 166, 50, "control and status", "100 MHz = clk_axi ÷ 4"))
+    b.append(box(420, 76, 190, 104, "Transmit · tx_clk", "#ffedd5", CLK_B))
+    b.append(node(432, 110, 166, 50, "MAC transmit", "125 MHz, own PLL"))
+    b.append(box(420, 236, 190, 104, "Receive · rx_clk", "#ede9fe", "#7c3aed"))
+    b.append(node(432, 270, 166, 50, "MAC receive", "125 MHz, from the PHY"))
+    # derived pair
+    b.append(line(265, 180, 265, 236, INK, 3))
+    b.append(text(273, 212, "÷4 · STA", 11, "start", INK, "bold"))
+    # crossings
+    b.append(cdc_link([(348, 125), (432, 125)]))
+    b.append(text(390, 108, "TX data", 10, "middle", BAD, "bold"))
+    b.append(cdc_link([(432, 284), (390, 284), (390, 150), (348, 150)]))
+    b.append(text(402, 200, "RX data", 10.5, "start", BAD, "bold"))
+    b.append(cdc_link([(432, 308), (348, 308)]))
+    b.append(text(390, 332, "RX status", 10, "middle", BAD, "bold"))
+    # sources
+    b.append(pill(10, 106, 120, 44, "system PLL", "400 MHz"))
+    b.append(arrow(130, 128, 182, 128, MUTED, 1.6))
+    b.append(pill(640, 106, 112, 44, "dedicated PLL", "125 MHz"))
+    b.append(arrow(640, 128, 595, 128, MUTED, 1.6))
+    b.append(pill(640, 266, 112, 44, "Ethernet PHY", "recovered clock"))
+    b.append(arrow(640, 288, 595, 288, MUTED, 1.6))
+    # legend
+    ly = 392
+    b.append(line(24, ly, 64, ly, INK, 3) + text(72, ly + 4, "derived clock: STA closes it", 11.5))
+    b.append(cdc_link([(290, ly), (330, ly)]) + text(338, ly + 4, "crossing: needs a synchronizer or an asynchronous FIFO", 11.5, "start", BAD, "bold"))
+    return svg(760, 412, "".join(b))
 
 
 def main():
@@ -315,10 +195,8 @@ def main():
     figs = {
         "ch01_launch_capture.svg": fig_launch_capture(),
         "ch01_setup_hold.svg": fig_setup_hold(),
-        "ch01_enable_icg_divider.svg": fig_enable_icg(),
-        "ch01_phase.svg": fig_phase(),
         "ch01_soc_map.svg": fig_soc_map(),
-        "ch01_beat.svg": fig_beat(),
+        "ch01_ip_clocks.svg": fig_ip_clocks(),
     }
     for name, s in figs.items():
         with open(os.path.join(OUT, name), "w") as f:

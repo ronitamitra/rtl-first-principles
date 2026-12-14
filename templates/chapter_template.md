@@ -1,6 +1,6 @@
 # NN — Title
 
-> **Status:** draft | reviewed · **Prerequisites:** [NN — …](../path.md) · **Code:** `rtl/…`, `tb/…` or none
+**Run it:** `make -C sim chNN` ([testbench](tb/…)) <!-- omit this line if the chapter has no code -->
 
 <!-- Opening paragraph: the industry fact and the rule. No meta sentences. Max 4 lines per paragraph; 1,200–2,000 prose words per chapter. -->
 

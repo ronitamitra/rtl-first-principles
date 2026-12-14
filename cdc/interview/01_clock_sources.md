@@ -1,24 +1,26 @@
-# Interview angles — 01 Why a chip has multiple clock sources
+# Interview angles: 01 Why a chip has multiple clock sources
 
-> **Status:** parked draft. It keeps the Q&A removed from chapter 1 and will be expanded later as its own sub-article.
-> Companion to [../01_clock_sources.md](../01_clock_sources.md).
+Companion to [chapter 1](../01_clock_sources.md).
 
-## Phase relationships at a glance
+## Mental anchor
 
-- **"A clock and its ÷4, or 200 and 300 MHz from one PLL: is that a crossing?"** No. Both are synchronous: the edge offsets repeat in a known set, so STA (static timing analysis) closes the tightest gap.
-- **"Two tiles share one PLL and run at the same frequency. Synchronous?"** No, mesochronous. Their clock trees are balanced separately, so the offset is unknown and shifts with voltage and temperature. The boundary needs a synchronizer or a phase-aligning FIFO.
-- **"Two 125 MHz crystals, are they the same clock?"** No, plesiochronous. A 50–100 ppm difference makes the edges walk past each other and slip a full cycle every so often. The link needs an elastic or asynchronous FIFO.
-- **"What makes two clocks asynchronous?"** Independent sources, or ratios that change at runtime with DVFS (dynamic voltage and frequency scaling). The offset sweeps through every value, so every path between them is a CDC.
+- **"When are two clocks synchronous?"** When the distance between their edges is constant or repeats, whatever their frequencies.
+- **"Same frequency, so synchronous?"** No. Two crystals drift apart, and two separately balanced clock trees have an unknown offset.
+- **"Where do the crossings come from?"** Sleep power, external interfaces, per-cluster DVFS (dynamic voltage and frequency scaling) and dies balanced tile by tile.
 
 ## Q&A
 
-| Question | Expert answer |
+| Question | Answer |
 |---|---|
-| Two clocks run at exactly 125 MHz. Are they synchronous? | Only if they share one source **and** a balanced clock tree (known, fixed phase). From one PLL with unbalanced trees, they are **mesochronous** (unknown phase). From two `125 MHz` crystals, tiny ppm differences make them **plesiochronous**—edges slowly walk through every phase and inevitably hit the setup/hold window. |
-| Clocks of 200 and 300 MHz come from one PLL. Is a path between them a crossing? | No—they are **rationally synchronous**. Periods are `5.0 ns` and `3.33 ns`, repeating every `10 ns` (LCM). Edges land at `0, 3.33, 5.0, 6.67, 10 ns`, so STA times the tightest launch-to-capture gap: **`1.67 ns`** (hard to close, but deterministic—no synchronizer needed). |
-| A divider makes `clk_25` from `clk_100`. Anything to watch? | It's a generated clock, so STA times it. The divider adds delay that clock tree synthesis must balance, or hold violations appear between the two clocks. |
-| Does clock gating create a new clock domain? | No. The gated clock has the same edges with some removed. It does raise its own questions, such as signals arriving at a block whose clock is stopped (Low-power RTL series). |
-| PCIe and USB send no clock wire. Where does the receive clock come from? | The PHY rebuilds it from transitions in the data (clock and data recovery, CDR). It follows the far end's crystal, so it is asynchronous to the chip, and it can stop or jump during link training or unplug. |
-| `clk_cpu` is off in sleep. What handles the wake-up? | Logic on `clk_aon`. It restarts the main PLL and waits for the lock signal (crossed into `clk_aon`), then releases the CPU reset. Only after that do the wake reason and time cross into `clk_cpu`. |
-| Two tiles share one PLL and one frequency. Why is their boundary a crossing? | Because their clock trees are not balanced against each other: the phase offset is unknown and shifts with voltage and temperature (**mesochronous**). STA cannot bound launch-to-capture arrival, so the boundary uses an async/mesochronous FIFO. |
-| If all internal clocks came from one PLL, would CDC disappear? | No. Unbalanced clock trees across large-die tiles (GALS) still create mesochronous crossings, and external interfaces/PHYs still bring foreign clocks onto the chip. |
+| 200 and 300 MHz come from one PLL. Is a path between them a crossing? | No. Their edges repeat every 10 ns, so STA times the tightest gap, 1.67 ns. Hard to close, but no synchronizer is needed. |
+| Two tiles share one PLL and one frequency. Why is their boundary a crossing? | Each tile's clock tree is balanced separately, so the offset between them is unknown and moves with voltage and temperature (mesochronous). STA can't bound it, so the boundary needs a synchronizer or FIFO. |
+| Two 125 MHz crystals: one clock or two? | Two (plesiochronous). A 100 ppm difference makes their edges walk through every offset, including the capture window, so the link needs an elastic or asynchronous FIFO. |
+| Does clock gating create a new clock domain? | No. The gated clock has the same edges with some removed, so STA still times paths to and from it. |
+| PCIe sends no clock wire. Where does the receive clock come from? | The PHY recovers it from the data (clock and data recovery, CDR). It follows the far end's crystal, so it is asynchronous to the chip and can stop or jump during link training. |
+
+## Staff-level follow-ups
+
+| Question | Answer |
+|---|---|
+| How do you constrain the boundary between two NPU tiles on one PLL? | One generated clock per tile root, separate asynchronous groups with `-allow_paths`, and a `set_max_delay` on each crossing. With a single `clk_npu`, STA times tile-to-tile paths as synchronous and never reports the offset. |
+| An Ethernet receive path fails a few times a minute in the lab but never in simulation. Where do you look? | The crossing from the recovered receive clock into the system clock. On silicon the two 125 MHz clocks differ by up to 100 ppm, so their offset keeps sweeping through the capture window; testbench clocks with identical periods never move it. |
