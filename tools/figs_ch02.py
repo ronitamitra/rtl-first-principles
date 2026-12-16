@@ -111,94 +111,87 @@ def fig_flop_steps():
     return svg(760, lg + 12, "".join(b))
 
 
-# ---------------------------------------------------------------- figure 1: latch loop and resolution
-def fig_resolution():
-    b = []
-    # (a) cross-coupled inverters
-    b.append(text(20, 26, "a · The storage loop of a flop", 14, "start", INK, "bold"))
-    s1, e1 = inverter(90, 90, 40, 1)
-    s2, e2 = inverter(190, 160, 40, -1)
-    b += [s1, s2]
-    b.append(poly([(e1, 90), (230, 90), (230, 160), (190, 160)], INK, 1.8))
-    b.append(poly([(e2, 160), (50, 160), (50, 90), (90, 90)], INK, 1.8))
-    b.append(f'<circle cx="230" cy="90" r="4" fill="{INK}"/><circle cx="50" cy="160" r="4" fill="{INK}"/>')
-    b.append(text(238, 86, "Q", 13, "start", INK, "bold") + text(28, 175, "Q̄", 13, "start", INK, "bold"))
-    b.append(text(20, 214, "Two inverters in a loop have two stable states", 12))
-    b.append(text(20, 230, "(Q = 0 or Q = 1) and one unstable balance", 12))
-    b.append(text(20, 246, "point, where both nodes sit at V_DD / 2.", 12))
-    b.append(text(20, 268, "A data edge inside the window leaves the", 12))
-    b.append(text(20, 284, "loop near that point when the edge closes it.", 12))
-    # (b) trajectories
-    x0, x1, y0, y1 = 340, 740, 50, 250          # plot box
-    T = 22.0                                     # time axis in units of tau
-    b.append(text(x0 - 20, 26, "b · Q after the clock edge (time in units of τ)", 14, "start", INK, "bold"))
-    b.append(rect(x0, y0, x1 - x0, y1 - y0, "#f9fafb", GRID))
-    ymid = (y0 + y1) / 2
-    b.append(line(x0, ymid, x1, ymid, MUTED, 1, "4 3"))
-    b.append(text(x0 - 6, y0 + 10, "V_DD", 11, "end", MUTED) + text(x0 - 6, ymid + 4, "V_DD/2", 11, "end", MUTED)
-             + text(x0 - 6, y1, "0", 11, "end", MUTED))
-    for k in range(0, 21, 5):
-        xx = x0 + k / T * (x1 - x0)
-        b.append(line(xx, y1, xx, y1 + 5, MUTED, 1) + text(xx, y1 + 18, f"{k}τ", 11, "middle", MUTED))
-    colors = [OK, "#0d9488", CLK_A, "#7c3aed", BAD]
-    starts = [0.3, 0.03, 0.003, 3e-4, 3e-6]
-    for i, (d0, col) in enumerate(zip(starts, colors)):
-        sign = 1 if i % 2 == 0 else -1
-        pts = []
-        for n in range(0, 401):
-            t = n / 400 * T
-            v = 0.5 + sign * 0.5 * math.tanh(d0 * math.exp(t))
-            pts.append((x0 + t / T * (x1 - x0), y1 - v * (y1 - y0)))
-        b.append(poly(pts, col, 2.4))
-        t_res = math.log(math.atanh(0.8) / d0)
-        xr = x0 + t_res / T * (x1 - x0)
-        yr = y1 - (0.5 + sign * 0.4) * (y1 - y0)
-        b.append(f'<circle cx="{xr:.1f}" cy="{yr:.1f}" r="3.5" fill="{col}"/>')
-        lab_y = y0 - 6 if sign > 0 else y1 + 34
-        b.append(text(xr, lab_y if i < 4 else y1 + 34, f"ΔV₀ = {d0:g}", 10.5, "middle", col, "bold"))
-    b.append(text(x0 + 6, ymid - 8, "balance point", 11, "start", MUTED, True))
-    b.append(text(x1, y1 + 18, "ΔV₀ = starting offset from V_DD/2, as a fraction of V_DD", 10.5, "end", MUTED))
-    b.append(text(540, y1 + 56, "Each 10× smaller starting offset ΔV₀ adds about 2.3 τ of resolution time.", 12, "middle", INK, "bold"))
-    b.append(text(540, y1 + 72, "There is no upper limit: ΔV₀ → 0 means resolution time → ∞.", 12, "middle", BAD, "bold"))
-    return svg(760, y1 + 84, "".join(b))
+# ---------------------------------------------------------------- figure 1: ball on a hill
+def fig_ball():
+    W, top, base = 250, 100, 220
+    X = lambda ox, u: ox + 118 + u * 76
+    Y = lambda u: base - (u * u - 1) ** 2 * (base - top)
 
+    def ball(ox, u, col, op=1.0):
+        slope = 4 * u * (u * u - 1) * (base - top) / 76      # offset along the normal, so it rests on the curve
+        n = math.hypot(slope, 1)
+        return (f'<circle cx="{X(ox, u) - 11 * slope / n:.1f}" cy="{Y(u) - 11 / n:.1f}" r="10" '
+                f'fill="{col}" fill-opacity="{op}" stroke="{INK}" stroke-width="1.2"/>')
 
-# ---------------------------------------------------------------- figure 2: probability still unresolved
-def fig_probability():
-    b = []
-    x0, x1, y0, y1 = 150, 735, 30, 300
-    tmax, decades = 60.0, 26
-    b.append(rect(x0, y0, x1 - x0, y1 - y0, "#f9fafb", GRID))
-
-    def X(t):
-        return x0 + t / tmax * (x1 - x0)
-
-    def Y(log10p):
-        return y0 + (-log10p) / decades * (y1 - y0)
-
-    for d in range(0, decades + 1, 5):
-        b.append(line(x0, Y(-d), x1, Y(-d), GRID, 1) + text(x0 - 8, Y(-d) + 4, "1" if d == 0 else f"10⁻{str(d).translate(str.maketrans('0123456789', '⁰¹²³⁴⁵⁶⁷⁸⁹'))}", 11, "end", MUTED))
-    for t in range(0, 61, 10):
-        b.append(text(X(t), y1 + 18, f"{t}τ", 11, "middle", MUTED))
-    b.append(text((x0 + x1) / 2, y1 + 38, "time allowed to resolve, t_r (in units of τ)", 12, "middle", INK))
-    b.append(text(20, (y0 + y1) / 2 - 10, "probability", 12, "start", INK) + text(20, (y0 + y1) / 2 + 6, "still", 12, "start", INK)
-             + text(20, (y0 + y1) / 2 + 22, "unresolved", 12, "start", INK))
-    b.append(poly([(X(0), Y(0)), (X(tmax), Y(-tmax / math.log(10)))], BAD, 2.6))
-    marks = [(27.3, "3 GHz, 2FF", BAD), (47.0, "1 GHz, 2FF, low voltage", "#b45309"), (54.7, "3 GHz, 3FF", OK)]
-    for t, lab, col in marks:
-        yy = Y(-t / math.log(10))
-        b.append(line(X(t), yy, X(t), y1, col, 1.4, "4 3"))
-        b.append(f'<circle cx="{X(t):.1f}" cy="{yy:.1f}" r="5" fill="{col}"/>')
-        if t < 40:
-            b.append(text(X(t) + 9, yy - 8, f"{lab}: {t:g}τ", 12, "start", col, "bold"))
+    b = [text(10, 24, "A stored bit is a ball in one of two valleys", 14, "start", INK, "bold")]
+    panels = [
+        ("1 · Data on time", "Full push: the ball crosses the hill", "and rests at 1.", OK),
+        ("2 · Data changes in the window", "Push cut short: the ball stops", "near the top. Metastable.", BAD),
+        ("3 · It settles", "The ball rolls down to 0 or 1.", "Side and time are unpredictable.", INK),
+    ]
+    for k, (title, c1, c2, col) in enumerate(panels):
+        ox = 10 + k * W
+        b.append(rect(ox, 38, W - 10, 254, "#f9fafb", GRID, 1, 8))
+        b.append(text(ox + 12, 60, title, 13, "start", col, "bold"))
+        pts = [(X(ox, -1.35 + 2.7 * i / 80), Y(-1.35 + 2.7 * i / 80)) for i in range(81)]
+        b.append(poly(pts, INK, 2.4))
+        b.append(text(X(ox, -1), base + 20, "0", 14, "middle", CLK_A, "bold"))
+        b.append(text(X(ox, 1), base + 20, "1", 14, "middle", CLK_A, "bold"))
+        b.append(text(ox + 12, 262, c1, 11.5) + text(ox + 12, 279, c2, 11.5))
+        if k == 0:
+            b.append(ball(ox, -1, "#ffffff", 0.9) + ball(ox, 1, OK))
+            b.append(poly([(X(ox, -0.8 + 1.5 * i / 20), 190 - 118 * math.sin(math.pi * (0.12 + 0.76 * i / 20))) for i in range(21)], OK, 2, "5 4"))
+            b.append(arrow(X(ox, 0.7), 146, X(ox, 0.85), 176, OK, 2))
+        elif k == 1:
+            b.append(ball(ox, -1, "#ffffff", 0.9) + ball(ox, 0, BAD))
+            b.append(arrow(X(ox, -0.78), 178, X(ox, -0.27), 100, BAD, 2))
         else:
-            b.append(text(X(t) - 9, yy + 20, f"{lab}: {t:g}τ", 12, "end", col, "bold"))
-    b.append(text(X(4), Y(-17), "P = e^(−t_r / τ)", 15, "start", INK, "bold"))
-    b.append(text(X(4), Y(-19.2), "every 2.3 τ of waiting divides it by 10", 12, "start", MUTED))
-    return svg(760, y1 + 52, "".join(b))
+            b.append(ball(ox, 0, BAD, 0.3) + ball(ox, -1, WINDOW) + ball(ox, 1, WINDOW))
+            b.append(arrow(X(ox, -0.27), 100, X(ox, -0.78), 178, MUTED, 2))
+            b.append(arrow(X(ox, 0.27), 100, X(ox, 0.78), 178, MUTED, 2))
+            b.append(text(X(ox, 0), 190, "either side", 11.5, "middle", MUTED))
+    return svg(760, 302, "".join(b))
 
 
-# ---------------------------------------------------------------- figure 3: 2FF synchronizer budget
+# ---------------------------------------------------------------- figure: no synchronizer, two readers disagree
+def fig_no_sync():
+    def ff(x, y, lab):
+        return (rect(x, y, 50, 50, "#fff", INK, rx=3) + text(x + 6, y + 18, "D", 11) + text(x + 44, y + 18, "Q", 11, "end")
+                + poly([(x, y + 34), (x + 8, y + 39), (x, y + 44)], INK, 1.3) + text(x + 25, y + 64, lab, 11, "middle", INK, "bold"))
+
+    b = [text(20, 24, "No synchronizer: FF1 feeds two flops directly", 14, "start", INK, "bold")]
+    b.append(rect(20, 40, 150, 160, "#ffedd5", CLK_B, rx=6) + text(30, 58, "DMA clock domain", 12, "start", CLK_B, "bold"))
+    b.append(rect(230, 40, 480, 160, "#dbeafe", CLK_A, rx=6) + text(240, 58, "CPU clock domain (clk)", 12, "start", CLK_A, "bold"))
+    b.append(arrow(170, 110, 270, 110, CLK_B, 1.8) + text(200, 102, "done", 12, "middle", CLK_B, "bold"))
+    b.append(ff(270, 92, "FF1"))
+    b.append(line(320, 110, 400, 110, BAD, 2) + text(360, 102, "0 or 1?", 11, "middle", BAD, "bold"))
+    b.append(line(400, 76, 400, 148, BAD, 2) + arrow(400, 76, 450, 76, BAD, 2) + arrow(400, 148, 450, 148, BAD, 2))
+    b.append(ff(450, 58, "") + ff(450, 130, ""))
+    b.append(text(512, 80, "FF_A: start interrupt", 12, "start", INK, "bold") + text(512, 96, "reads 1", 12, "start", BAD, "bold"))
+    b.append(text(512, 152, "FF_B: interrupt pending", 12, "start", INK, "bold") + text(512, 168, "reads 0", 12, "start", BAD, "bold"))
+    ax = TimeAxis(150, 745, 0, 27)
+    y = 246
+    for e in (2, 12, 22):
+        b.append(rect(ax.x(e - 0.9), y - 8, ax.x(e + 0.4) - ax.x(e - 0.9), 246, WINDOW, op=0.55))
+    for e, lab in ((2, "edge 1"), (12, "edge 2"), (22, "edge 3")):
+        b.append(edge_mark(ax, e, y - 8, y + 238, lab))
+    b.append(text(ax.x(2.6), y - 13, "shaded = setup/hold window", 11, "start", "#92400e", "bold"))
+    c, _ = clock(ax, 10, 2, y)
+    b.append(row_label(138, y, "clk") + c)
+    b.append(row_label(138, y + 50, "done", "changes in the window") + bit(ax, [(1.7, 1)], y + 50, 22, CLK_B))
+    yy, h, t0, t1 = y + 100, 22, 2.6, 14.5
+    mid = yy + h / 2
+    wob = [(ax.x(t0 + i / 80 * (t1 - t0)), mid + (h / 2 - 2) * 0.35 * (1 - i / 80) ** 0.5 * math.sin(i / 80 * 11 * math.pi)) for i in range(81)]
+    b.append(poly([(ax.x(0), yy + h), (ax.x(t0), yy + h), (ax.x(t0), mid)], INK, 2) + poly(wob, BAD, 2.2))
+    b.append(poly([(ax.x(t1), mid), (ax.x(t1 + 0.4), yy), (ax.x(27), yy)], OK, 2))
+    b.append(row_label(138, yy, "FF1.Q", "still unsettled at edge 2"))
+    b.append(row_label(138, y + 150, "FF_A.Q", "start interrupt") + bit(ax, [(12.6, 1)], y + 150, 22, INK))
+    b.append(row_label(138, y + 200, "FF_B.Q", "pending") + bit(ax, [(22.6, 1)], y + 200, 22, INK))
+    b.append(text(ax.x(17.3), y + 190, "same signal, different answers", 12, "middle", BAD, "bold"))
+    return svg(760, y + 264, "".join(b))
+
+
+# ---------------------------------------------------------------- figure 2: 2FF synchronizer budget
 def fig_sync_budget():
     b = []
     # schematic
@@ -244,7 +237,7 @@ def fig_sync_budget():
     # budget arrow
     by = y + 132
     b.append(darrow(ax.x(tcq), by, ax.x(win0), BAD))
-    b.append(text((ax.x(tcq) + ax.x(win0)) / 2, by + 16, "resolution time t_r = T − t_cq − t_setup − skew/jitter", 12, "middle", BAD, "bold"))
+    b.append(text((ax.x(tcq) + ax.x(win0)) / 2, by + 16, "settling time t_r: almost one clk_b period", 12, "middle", BAD, "bold"))
     b.append(text(ax.x(17.5), yy + 16, "resolved before FF2's window ✔", 11.5, "middle", OK, "bold"))
     return svg(760, y + 214, "".join(b))
 
@@ -253,7 +246,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     figs = {
         "ch02_flop_steps.svg": fig_flop_steps(),
-        "ch02_resolution.svg": fig_resolution(),
+        "ch02_ball.svg": fig_ball(),
+        "ch02_no_sync.svg": fig_no_sync(),
         "ch02_sync_budget.svg": fig_sync_budget(),
     }
     for name, s in figs.items():

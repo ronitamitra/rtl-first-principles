@@ -60,7 +60,7 @@ Set the stage count from the MTBF target, not from habit. Solving the chapter 2 
 **N = ⌈ τ · ln(MTBF_target · f_clk · f_data · T_W) / (T − t_cq − t_setup − t_wire) ⌉ + 1**
 
 The numerator is the settling time the target demands; the denominator is what one stage provides.
-Take chapter 2's parameters (T_W = 20 ps, t_cq + t_setup = 60 ps, f_data = 50 MHz) and a fleet of
+Take illustrative parameters (T_W = 20 ps, t_cq + t_setup = 60 ps, f_data = 50 MHz) and a fleet of
 10 million synchronizers that must not fail once in 1,000 years. Check both nominal voltage and the
 lowest voltage that dynamic voltage and frequency scaling (DVFS) uses:
 
@@ -74,8 +74,8 @@ lowest voltage that dynamic voltage and frequency scaling (DVFS) uses:
 - **The needed resolution time barely moves.** It depends on the target through a logarithm.
   Doubling f_data or the fleet adds 0.7 τ.
 - **The stage budget is what moves.** A faster destination clock shrinks it; a slower corner
-  inflates τ. A 3 GHz core needs 4 stages, which matches chapter 2's 3FF fleet MTBF of 1.4 years
-  falling short of 1,000.
+  inflates τ. A 3 GHz core needs 4 stages, because 3 stages fall short of the
+  1,000-year target.
 - **τ follows the library, not the RTL.** Published 65 nm simulations show τ about 3.4× higher in a
   low-power process flavour than in a high-performance one, 1.8× higher at the slow-slow corner,
   and more than 3.5× higher at 15% below nominal V_DD. A synchronizer designed on one library must
@@ -104,7 +104,7 @@ MTBF calculation assumed.
    source clock (multi-clock fan-in, chapter 3).
 3. **FF1 drives only FF2, through the shortest wire.** Logic, wire and extra load between the stages
    are subtracted from t_r, and t_r sits in an exponent. At τ = 20 ps, 100 ps of extra wire divides
-   MTBF by e⁵ ≈ 150; at chapter 2's low-voltage operating point that takes the fleet MTBF from about
+   MTBF by e⁵ ≈ 150; in the 1 GHz low-voltage 2FF case of `tools/mtbf.py` the fleet MTBF drops from
    7 days to about an hour.
 4. **Fan out only after the last stage.** One synchronizer per signal. A synchronizer per consumer
    makes the copies disagree for a cycle (divergence, chapter 3).

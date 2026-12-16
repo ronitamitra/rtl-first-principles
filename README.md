@@ -19,7 +19,7 @@ the factor the mean-time-between-failures (MTBF) formula predicts, and 0.4 ns of
 | # | Chapter | The question it answers | Read | Run it |
 |---|---|---|---|---|
 | 1 | [Clock sources](cdc/01_clock_sources.md) | Why does an SoC have dozens of clocks, and which pairs need CDC hardware? | 12 min | — |
-| 2 | [Metastability and MTBF](cdc/02_metastability_mtbf.md) | Why can't metastability be prevented, and how rare must failures be? | 8 min | `python3 tools/mtbf.py` |
+| 2 | [Metastability](cdc/02_metastability_mtbf.md) | Why can't metastability be prevented, and how rare must failures be? | 8 min | `python3 tools/mtbf.py` |
 | 3 | [CDC failure modes](cdc/03_failure_modes.md) | What still breaks with a synchronizer in place, and why does RTL simulation pass? | 15 min | `make -C sim ch03` |
 | 4 | [Synchronizers](cdc/04_synchronizers.md) | What does each stage buy, how many are enough, and what can implementation break? | 14 min | `make -C sim ch04` |
 
