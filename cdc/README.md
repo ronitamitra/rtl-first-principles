@@ -18,22 +18,25 @@ and how to check each one with a testbench or script.
 
 ## Chapters
 
-**Progress:** 4 of 9 chapters written. Read them in order.
+**Progress:** 5 of 9 chapters written. Read them in order.
 
 ### Part 1 · Foundations (written)
 
-| # | Chapter | The question it answers | Read | Run it |
-|---|---|---|---|---|
-| 1 | [Clock sources](01_clock_sources.md) | Why does an SoC have dozens of clocks, and which pairs need CDC hardware? | 12 min | — |
-| 2 | [Metastability](02_metastability_mtbf.md) | Why can't metastability be prevented, and how rare must failures be? | 8 min | [`mtbf.py`](../tools/mtbf.py) |
-| 3 | [Functional CDC bugs](03_functional_cdc_bugs.md) | What still breaks with a synchronizer in place, and why does RTL simulation pass? | 7 min | [`make -C sim ch03`](tb/tb_cdc_failures.sv) |
-| 4 | [Synchronizers](04_synchronizers.md) | What does each stage buy, how many are enough, and what can implementation break? | 10 min | [`make -C sim ch04`](tb/tb_cdc_sync.sv) |
+| # | Chapter | The question it answers | Read | Run it | Interview |
+|---|---|---|---|---|---|
+| 1 | [Clock sources](01_clock_sources.md) | Why does an SoC have dozens of clocks, and which pairs need CDC hardware? | 12 min | — | [Q&A](interview/01_clock_sources.md) |
+| 2 | [Metastability](02_metastability_mtbf.md) | Why can't metastability be prevented, and how rare must failures be? | 8 min | [`mtbf.py`](../tools/mtbf.py) | [Q&A](interview/02_metastability_mtbf.md) |
+| 3 | [Functional CDC bugs](03_functional_cdc_bugs.md) | What still breaks with a synchronizer in place, and why does RTL simulation pass? | 7 min | [`make -C sim ch03`](tb/tb_cdc_failures.sv) | [Q&A](interview/03_functional_cdc_bugs.md) |
+| 4 | [Synchronizers](04_synchronizers.md) | What does each stage buy, how many are enough, and what can implementation break? | 10 min | [`make -C sim ch04`](tb/tb_cdc_sync.sv) | [Q&A](interview/04_synchronizers.md) |
 
-### Part 2 · Crossing structures (next)
+### Part 2 · Crossing structures (in progress)
+
+| # | Chapter | The question it answers | Read | Run it | Interview |
+|---|---|---|---|---|---|
+| 5 | [Single-bit crossings](05_single_bit.md) | How does an event cross exactly once, slow to fast and fast to slow? | 8 min | [`make -C sim ch05`](tb/tb_cdc_single_bit.sv) | [Q&A](interview/05_single_bit.md) |
 
 | # | Chapter | Covers |
 |---|---|---|
-| 5 | Single-bit crossings | Required pulse width · toggle and pulse synchronizers · edge detectors · req/ack handshake |
 | 6 | Multi-bit crossings | Gray code · MCP formulation · mux recirculation · quasi-static signals |
 | 7 | Asynchronous FIFO | Gray pointers · full/empty flags · depth calculation |
 
@@ -61,4 +64,4 @@ belong to the **Low-power RTL** series that follows this one.
 
 ---
 
-Interview Q&A lives in [`interview/`](interview/). Sources are listed in [references/cdc.md](../references/cdc.md).
+Each written chapter has an interview companion in [`interview/`](interview/), linked in the tables above. Sources are listed in [references/cdc.md](../references/cdc.md).

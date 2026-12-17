@@ -149,3 +149,65 @@ def row_label(x, y, s, sub=None, color=INK):
     if sub:
         o += text(x, y + 29, sub, 11, "end", MUTED)
     return o
+
+
+# ---------------------------------------------------------------- schematic symbols
+# Every symbol is 40 px tall (gates) or 64 px tall (flops). Pin positions:
+#   flop(x, y):  D = (x, y+20), Q = (x+56, y+20), clock triangle at (x, y+46)
+#   gates(x, y): inputs (x, y+10) and (x, y+30), output (x+40, y+20)
+#   (OR/XOR inputs end at x+4, on the curved back)
+FLOP_W, FLOP_H = 56, 64
+
+
+def flop(x, y, name, clk, color, name_color=None):
+    """D flop: box with D, Q and a clock triangle; name above, clock name below."""
+    o = rect(x, y, FLOP_W, FLOP_H, "#fff", color, rx=2)
+    o += text(x + 6, y + 24, "D", 11, "start", color, "bold") + text(x + FLOP_W - 6, y + 24, "Q", 11, "end", color, "bold")
+    o += f'<polyline points="{x:.1f},{y+39:.1f} {x+9:.1f},{y+46:.1f} {x:.1f},{y+53:.1f}" fill="none" stroke="{color}" stroke-width="1.5"/>'
+    o += text(x + FLOP_W / 2, y - 6, name, 12, "middle", name_color or color, "bold")
+    o += text(x + FLOP_W / 2, y + FLOP_H + 14, clk, 10, "middle", MUTED)
+    return o
+
+
+def _gate_path(d, color):
+    return f'<path d="{d}" fill="#fff" stroke="{color}" stroke-width="1.6"/>'
+
+
+def bubble(x, y, color):
+    """Inversion bubble whose right edge touches (x, y)."""
+    return f'<circle cx="{x-4:.1f}" cy="{y:.1f}" r="4" fill="#fff" stroke="{color}" stroke-width="1.5"/>'
+
+
+def and_gate(x, y, color, inv_lower=False, inv_upper=False):
+    o = _gate_path(f"M{x},{y} L{x+20},{y} A20,20 0 0 1 {x+20},{y+40} L{x},{y+40} Z", color)
+    if inv_upper:
+        o += bubble(x, y + 10, color)
+    if inv_lower:
+        o += bubble(x, y + 30, color)
+    return o
+
+
+def or_gate(x, y, color):
+    return _gate_path(f"M{x},{y} Q{x+28},{y} {x+40},{y+20} Q{x+28},{y+40} {x},{y+40} Q{x+12},{y+20} {x},{y} Z", color)
+
+
+def xor_gate(x, y, color):
+    return (or_gate(x, y, color)
+            + f'<path d="M{x-6},{y} Q{x+6},{y+20} {x-6},{y+40}" fill="none" stroke="{color}" stroke-width="1.6"/>')
+
+
+def wire(pts, color, w=1.8):
+    return poly(pts, color, w)
+
+
+def dot(x, y, color):
+    """Junction dot where a net branches."""
+    return f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3" fill="{color}"/>'
+
+
+def boundary(x, y0, y1, marks=()):
+    """Red dashed clock-domain boundary, with an ✕ where each crossing net passes it."""
+    o = line(x, y0, x, y1, BAD, 1.6, "5 4")
+    for ym in marks:
+        o += text(x, ym - 6, "✕", 12, "middle", BAD, "bold")
+    return o
