@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // -----------------------------------------------------------------------------
-// Chapter 3: CDC failure modes, reproduced in simulation.
+// Chapter 3: functional CDC bugs, reproduced in simulation.
 //
 // Five experiments run side by side. Each pairs a broken crossing with the
 // structure that fixes it (the fixes are explained in chapters 4 to 7):
@@ -254,9 +254,9 @@ module tb_cdc_failures;
     wait (e1_sent == N && e2_sent == N && e3_steps == N && e4_flips == N && e5_swaps == N);
     #200;
 `ifdef PHYS
-    $display("\n=== Chapter 3 failure modes: PHYS build (routing skew + metastability model) ===");
+    $display("\n=== Chapter 3 functional CDC bugs: PHYS build (routing skew + metastability model) ===");
 `else
-    $display("\n=== Chapter 3 failure modes: RTL build (zero delay) ===");
+    $display("\n=== Chapter 3 functional CDC bugs: RTL build (zero delay) ===");
 `endif
     $display("  %-42s %-20s %-20s", "experiment", "broken", "fixed");
     $display("  %-42s %-20s %-20s", "E1 pulse 400->100 MHz: events received",

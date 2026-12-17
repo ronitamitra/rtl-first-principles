@@ -13,12 +13,12 @@ TB       := ../cdc/tb
 all: ch03 ch04 lint
 
 list:
-	@echo "ch03   Chapter 3: CDC failure modes, zero-delay RTL vs physical model"
+	@echo "ch03   Chapter 3: functional CDC bugs, zero-delay RTL vs physical model"
 	@echo "ch04   Chapter 4: synchronizer, plain RTL vs metastability model (~15 s)"
 	@echo "lint   Yosys synthesis check of cdc/rtl (structure asserted)"
 	@echo "all    everything above"
 
-# Chapter 3: CDC failure modes, zero-delay RTL vs physical model
+# Chapter 3: functional CDC bugs, zero-delay RTL vs physical model
 ch03: ch03-rtl ch03-phys
 
 ch03-rtl: | $(BUILD)

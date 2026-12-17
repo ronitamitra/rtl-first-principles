@@ -50,11 +50,13 @@ gets almost a full clock period to settle, then FF2 samples it, and only FF2 dri
 ![2-flop synchronizer: FF1 goes metastable and settles before FF2 samples it](figures/ch02_sync_budget.svg)
 
 FF1 still goes metastable. The synchronizer keeps the unsettled value away from the logic, so every
-reader sees the same clean value. It has two limits:
+reader sees the same clean value. It has three limits:
 
 - **The arrival time varies.** If FF1 settles to the old value, the change arrives one cycle later.
-- **It works for one bit.** The bits of a bus settle independently, so the destination can read a
-  value that was never sent.
+- **It keeps one bit clean, not correct.** A pulse shorter than the destination period can fall between
+  two edges, and the synchronizer never sees it (chapter 3).
+- **It doesn't keep a bus together.** The bits settle independently, so the destination can read a
+  value that was never sent (chapter 3).
 
 > **Common mistake:** putting logic between FF1 and FF2, or reading FF1 directly. Logic uses up the
 > settling time, and a reader of FF1 is back to the circuit in §2.2.

@@ -99,9 +99,13 @@ MTBF calculation assumed.
 ![Source flop, FF1 and FF2 in one synchronizer instance, fanned out to three consumers, with the five rules numbered](figures/ch04_rules.svg)
 
 1. **Leave the source domain from a flop.** Combinational logic glitches, which raises f_data and
-   lets the destination sample a value that never settled (chapter 3).
+   lets the destination sample a value that never settled (chapter 3). Registering the result in the
+   source domain costs one source cycle and one flop. Glitch-free-looking RTL isn't enough, because
+   synthesis can restructure the gates.
 2. **Nothing between the source flop and FF1 but wire.** No logic, and no signal from a second
-   source clock (multi-clock fan-in, chapter 3).
+   source clock (multi-clock fan-in, chapter 3). Synchronize one signal into the other's domain,
+   combine them there, register the result, then cross once. This costs one more synchronizer and one
+   flop.
 3. **FF1 drives only FF2, through the shortest wire.** Logic, wire and extra load between the stages
    are subtracted from t_r, and t_r sits in an exponent. At τ = 20 ps, 100 ps of extra wire divides
    MTBF by e⁵ ≈ 150; in the 1 GHz low-voltage 2FF case of `tools/mtbf.py` the fleet MTBF drops from
@@ -109,6 +113,9 @@ MTBF calculation assumed.
 4. **Fan out only after the last stage.** One synchronizer per signal. A synchronizer per consumer
    makes the copies disagree for a cycle (divergence, chapter 3).
 5. **Reset the stages to the source flop's reset value** (§4.4).
+
+Rule 2 removes the short pulse but doesn't order events between the two source clocks. In chapter 3's
+`cpu_idle & dma_idle`, the CPU must still hold `cpu_idle` low until the DMA reports busy.
 
 Two more rules are not visible on a schematic:
 
