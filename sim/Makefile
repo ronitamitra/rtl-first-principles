@@ -8,14 +8,15 @@ BUILD    := build
 RTL      := ../cdc/rtl
 TB       := ../cdc/tb
 
-.PHONY: all list ch03 ch03-rtl ch03-phys ch04 ch04-rtl ch04-meta ch05 ch05-rtl ch05-meta lint clean
+.PHONY: all list ch03 ch03-rtl ch03-phys ch04 ch04-rtl ch04-meta ch05 ch05-rtl ch05-meta ch06 ch06-rtl ch06-meta lint clean
 
-all: ch03 ch04 ch05 lint
+all: ch03 ch04 ch05 ch06 lint
 
 list:
 	@echo "ch03   Chapter 3: functional CDC bugs, zero-delay RTL vs physical model"
 	@echo "ch04   Chapter 4: synchronizer, plain RTL vs metastability model (~15 s)"
 	@echo "ch05   Chapter 5: pulse width, toggle synchronizer, handshakes, both builds"
+	@echo "ch06   Chapter 6: binary vs Gray counter, MCP with ack, held bus without ack, both builds"
 	@echo "lint   Yosys synthesis check of cdc/rtl (structure asserted)"
 	@echo "all    everything above"
 
@@ -57,6 +58,20 @@ ch05-meta: | $(BUILD)
 	  $(CH05_RTL) $(TB)/cdc_sync_ff_model.sv $(TB)/tb_cdc_single_bit.sv
 	$(VVP) -n $(BUILD)/ch05_meta.vvp
 
+# Chapter 6: multi-bit crossings, plain flops and the chapter-4 metastability model
+CH06_RTL := $(CH05_RTL) $(RTL)/cdc_mcp.sv $(RTL)/cdc_gray_sync.sv
+ch06: ch06-rtl ch06-meta
+
+ch06-rtl: | $(BUILD)
+	$(IVERILOG) $(FLAGS) -o $(BUILD)/ch06_rtl.vvp \
+	  $(CH06_RTL) $(RTL)/cdc_sync_ff.sv $(TB)/tb_cdc_multi_bit.sv
+	$(VVP) -n $(BUILD)/ch06_rtl.vvp
+
+ch06-meta: | $(BUILD)
+	$(IVERILOG) $(FLAGS) -DMETA_MODEL -o $(BUILD)/ch06_meta.vvp \
+	  $(CH06_RTL) $(TB)/cdc_sync_ff_model.sv $(TB)/tb_cdc_multi_bit.sv
+	$(VVP) -n $(BUILD)/ch06_meta.vvp
+
 lint:
 	$(YOSYS) -q -p 'read_verilog -sv $(RTL)/cdc_sync_ff.sv $(RTL)/cdc_sync.sv; \
 	  hierarchy -check -top cdc_sync; synth -flatten -top cdc_sync; \
@@ -70,6 +85,17 @@ lint:
 	  chparam -set FOUR_PHASE $$fp cdc_handshake; hierarchy -check -top cdc_handshake; \
 	  synth -flatten -top cdc_handshake; select -assert-count 6 t:*DFF*" || exit 1; done
 	@echo "lint: OK (cdc_handshake synthesizes to 6 flops, 2-phase and 4-phase)"
+	$(YOSYS) -q -p 'read_verilog -sv $(RTL)/cdc_sync_ff.sv $(CH06_RTL); \
+	  chparam -set W 32 cdc_mcp; hierarchy -check -top cdc_mcp; synth -flatten -top cdc_mcp; \
+	  select -assert-count 71 t:*DFF*'
+	$(YOSYS) -q -p 'read_verilog -sv $(RTL)/cdc_sync_ff.sv $(CH06_RTL); \
+	  chparam -set W 32 -set READY_ACK 1 cdc_mcp; hierarchy -check -top cdc_mcp; synth -flatten -top cdc_mcp; \
+	  select -assert-count 71 t:*DFF*'
+	@echo "lint: OK (cdc_mcp, 32 bits: 2 x 32 data flops + valid + 6 handshake flops = 71, both modes)"
+	$(YOSYS) -q -p 'read_verilog -sv $(RTL)/cdc_sync_ff.sv $(CH06_RTL); \
+	  chparam -set W 8 cdc_gray_sync; hierarchy -check -top cdc_gray_sync; synth -flatten -top cdc_gray_sync; \
+	  select -assert-count 24 t:*DFF*'
+	@echo "lint: OK (cdc_gray_sync, 8 bits: 8 Gray flops + 8 x 2 synchronizer flops = 24)"
 
 $(BUILD):
 	mkdir -p $(BUILD)

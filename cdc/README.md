@@ -18,7 +18,7 @@ and how to check each one with a testbench or script.
 
 ## Chapters
 
-**Progress:** 5 of 9 chapters written. Read them in order.
+**Progress:** 6 of 9 chapters written. Read them in order.
 
 ### Part 1 · Foundations (written)
 
@@ -34,10 +34,10 @@ and how to check each one with a testbench or script.
 | # | Chapter | The question it answers | Read | Run it | Interview |
 |---|---|---|---|---|---|
 | 5 | [Single-bit crossings](05_single_bit.md) | How does an event cross exactly once, slow to fast and fast to slow? | 8 min | [`make -C sim ch05`](tb/tb_cdc_single_bit.sv) | [Q&A](interview/05_single_bit.md) |
+| 6 | [Multi-bit crossings](06_multi_bit.md) | How does a bus cross without the destination reading a value that never existed? | 10 min | [`make -C sim ch06`](tb/tb_cdc_multi_bit.sv) | — |
 
 | # | Chapter | Covers |
 |---|---|---|
-| 6 | Multi-bit crossings | Gray code · MCP formulation · mux recirculation · quasi-static signals |
 | 7 | Asynchronous FIFO | Gray pointers · full/empty flags · depth calculation |
 
 ### Part 3 · Resets and signoff (planned)

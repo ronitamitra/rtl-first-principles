@@ -1,8 +1,10 @@
 // -----------------------------------------------------------------------------
 // N-flop level synchronizer (chapter 4).
 //
-//  - One bit. Never instantiate it per bit of a bus: bits resolve independently
-//    (chapter 3). Buses use Gray code, MCP or an async FIFO (chapters 6, 7).
+//  - One bit. Never instantiate it per bit of a binary bus: bits resolve
+//    independently (chapter 3). The one exception is a Gray-coded bus, where
+//    only one bit changes per step (cdc_gray_sync, chapter 6). Other buses use
+//    an MCP or an async FIFO (chapters 6, 7).
 //  - d must come straight from a flop in the source domain (no logic).
 //  - STAGES >= 2. Choose it from the MTBF budget (chapter 2, tools/mtbf.py).
 //  - Nothing may sit between the stages. The instance name prefix u_cdc_ and the

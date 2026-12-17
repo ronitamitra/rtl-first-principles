@@ -211,3 +211,24 @@ def boundary(x, y0, y1, marks=()):
     for ym in marks:
         o += text(x, ym - 6, "✕", 12, "middle", BAD, "bold")
     return o
+
+
+def mux(x, y, color, sel_label=None):
+    """2:1 mux, 60 px tall. Inputs 0 = (x, y+18), 1 = (x, y+42); output (x+28, y+30);
+    select pin at (x+14, y+55), on the slanted bottom edge."""
+    o = f'<polygon points="{x},{y} {x+28},{y+10} {x+28},{y+50} {x},{y+60}" fill="#fff" stroke="{color}" stroke-width="1.6"/>'
+    o += text(x + 4, y + 22, "0", 10, "start", color, "bold") + text(x + 4, y + 46, "1", 10, "start", color, "bold")
+    if sel_label:
+        o += text(x + 18, y + 72, sel_label, 10, "start", MUTED)
+    return o
+
+
+def bus_wire(pts, color, width_label=None, at=0):
+    """Thick multi-bit wire with a width slash on segment `at`."""
+    o = poly(pts, color, 3.6)
+    if width_label:
+        (x1, y1), (x2, y2) = pts[at], pts[at + 1]
+        mx, my = (x1 + x2) / 2, (y1 + y2) / 2
+        o += line(mx - 5, my + 7, mx + 5, my - 7, color, 1.6)
+        o += text(mx + 7, my - 6, width_label, 10, "start", color)
+    return o
