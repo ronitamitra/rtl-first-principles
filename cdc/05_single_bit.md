@@ -7,20 +7,10 @@ interrupt, a "start", a "done". The receiver must see each event exactly once, a
 synchronizer achieves that depends on one question: is the destination clock faster or slower than the
 source?
 
-One rule sits under every structure in this chapter:
-
-> **The 1.5-period rule:** every level that carries an event must stay stable for at least 1.5
-> destination clock periods, at the slowest destination clock. Then at least one destination edge
-> samples it with no change inside its sampling window, whatever the phase between the clocks.
-
-The structures differ only in who guarantees it: the signal itself (a level), the clocks (slow to fast),
-the designer (stretching or toggle spacing) or the circuit (a handshake).
-
 ## 5.1 Level or event?
 
 A **level** is a state the reader cares about right now, such as a phase-locked loop (PLL) lock or a
-configuration bit held stable. It meets the rule by being held, so a bare `cdc_sync` (chapter 4) is
-enough.
+configuration bit held stable. A bare `cdc_sync` (chapter 4) is enough.
 
 An **event** is a change the reader must count exactly once, such as a CPU `start` command or a direct
 memory access (DMA) `done` interrupt. The same wire can be either; what decides it is what the
@@ -28,9 +18,8 @@ destination logic does with it. For an event, the clock ratio decides the struct
 
 ## 5.2 Slow to fast: synchronizer plus edge detector
 
-Here the clocks meet the rule by themselves. When the destination clock is at least 1.5 times faster
-than the source, every source pulse lasts at least 1.5 destination periods, so the synchronizer always
-captures it (often called the three-edge rule).
+When the destination clock is at least 1.5 times faster than the source, every source pulse lasts at
+least 1.5 destination periods, so the synchronizer always captures it (the 1.5× or three-edge rule).
 The only work left is counting each event once.
 
 A 100 MHz CPU raises `start` for one 10 ns cycle into a 400 MHz DMA (2.5 ns period). Because the
@@ -58,15 +47,15 @@ and held for 2 source cycles (20 ns).
 > **Timing:** the edge detector adds one destination cycle. **Power:** one more clocked flop.
 > **Area:** one flop and one gate.
 
-## 5.3 Fast to slow: stretching the pulse
+## 5.3 Fast to slow, open loop: stretching the pulse
 
 A pulse shorter than the destination period can fall entirely between two destination edges (chapter 3).
-There are three fixes: stretch the pulse (this section), toggle a level (§5.4), or wait for an
-acknowledge (§5.5). The first two work only if the slowest destination clock is known; the handshake
-works for any clock.
+Two families of fixes solve this: **open loop** (the source shapes the signal assuming a known slowest
+destination clock: stretching here, or toggling in §5.4) and **closed loop** (the destination returns
+an acknowledge, making no assumption about either clock: §5.5).
 
-Stretching meets the rule with the pulse width: hold the pulse high for at least 1.5 destination periods
-at the slowest destination clock, and keep the idle gap between pulses at least as long. A pulse only slightly wider than one
+To stretch a pulse safely, hold it high for at least 1.5 destination periods at the slowest destination
+clock, and keep the idle gap between pulses at least as long. A pulse only slightly wider than one
 period (1.0×) is a subtle trap: it can rise inside one edge's setup window and fall inside the next
 edge's hold window, so FF1 never captures a clean 1. The extra half period absorbs sampling windows,
 jitter and skew:
@@ -93,11 +82,11 @@ simulation assertion (chapter 9).
 > **Timing:** 1.5 destination periods of stretch plus 2–3 cycles of synchronizer. **Power:** a small
 > counter in the source. **Area:** the counter, one synchronizer, one edge-detect flop.
 
-## 5.4 Fast to slow: the toggle synchronizer
+## 5.4 Fast to slow, open loop: the toggle synchronizer
 
 Instead of a stretch counter, convert each source pulse into a level flip (`tog_s`), synchronize the
-level, and detect either edge with an XOR gate at the destination. The rule now applies to each level
-of `tog_s`, so it is met by the spacing between events:
+level, and detect either edge with an XOR gate at the destination. What must last 1.5 destination
+periods is now each level of `tog_s`, meaning the spacing between events:
 
 ![Schematic: XOR and tog_s flop with feedback in clk_dma, dashed boundary, FF1, FF2, tog_d_q flop and XOR in clk_cpu. Waveforms: events A and B each give one pulse_d; two events 5 ns apart flip tog_s and back between CPU edges and both are lost](figures/ch05_toggle_sync.svg)
 
@@ -136,13 +125,11 @@ while the destination still holds 1, and the XOR fires a false event (chapter 8)
 > **Timing:** 2–3 destination cycles; events at least 1.5 destination periods apart. **Power:** one
 > source flop and three destination flops. **Area:** 4 flops and 2 XOR gates.
 
-## 5.5 Fast to slow: request/acknowledge handshake
+## 5.5 Fast to slow, closed loop: request and acknowledge
 
-When the destination clock can scale freely under DVFS or pause under clock gating, use a handshake:
+When the destination clock can scale freely under DVFS or pause under clock gating, close the loop:
 the source raises a request (`busy` goes high) and holds it until an acknowledge returns through a
-second synchronizer. The circuit meets the rule by construction: the request stays stable until the
-acknowledge proves the destination has sampled it, so nothing is assumed about either clock and no
-event is lost.
+second synchronizer. Nothing is assumed about either clock, so no event is ever lost.
 
 In a **4-phase** handshake every wire returns to 0 (req up, ack up, req down, ack down). A **2-phase**
 handshake treats every toggle as an event, carrying one event per round trip instead of one per two:
@@ -161,8 +148,8 @@ A 4-phase handshake takes two round trips (6 CPU cycles). Sending 1000 events th
 | 4-phase | 50 MHz after DVFS | 1000 | 119.7 ns |
 | 2-phase | 50 MHz after DVFS | 1000 | 59.9 ns |
 
-At 50 MHz the stretched pulse of §5.3 lost a quarter of its events. The handshake, with unchanged RTL,
-loses none.
+The 50 MHz rows run the exact same RTL that lost a quarter of its events with open-loop stretching
+(§5.3).
 
 In practice, 4-phase is the default choice because every wire idles at 0, making reset and power-down
 simple. 2-phase doubles the event rate, but like a toggle synchronizer it requires both domains to
@@ -179,10 +166,6 @@ bus stable under the request turns this into the multi-bit handshake of chapter 
 
 ## 5.6 Project hook: picking the structure
 
-Walk the questions top to bottom; each answer names the structure and who meets the 1.5-period rule:
-
-![Decision flow: level goes to cdc_sync; an event with a destination at least 1.5 times faster goes to cdc_sync plus edge detector; a known slowest clock with sparse events goes to a stretched pulse or toggle synchronizer; otherwise a req/ack handshake, or a Gray count or FIFO when events can come back to back](figures/ch05_decision.svg)
-
 | What crosses | Clocks | Structure | Module |
 |---|---|---|---|
 | Level (status, config held stable) | Any | Synchronizer | `cdc_sync` |
@@ -192,16 +175,15 @@ Walk the questions top to bottom; each answer names the structure and who meets 
 | Event, rate or clocks unknown, DVFS, gated clocks | Any | Request/acknowledge | `cdc_handshake` |
 | Events that can come back to back | Any | Gray-coded count or FIFO | Chapters 6, 7 |
 
-For the toggle and stretched-pulse rows, record the slowest destination clock in the design review and
-add the width or spacing check to simulation. The handshake needs neither.
+For every open-loop row, record the slowest destination clock in the design review and add the width
+or spacing check to simulation. The closed-loop row needs neither.
 
 ---
 
 ## Key takeaways
 
-- One rule covers every single-bit crossing: a level that carries an event must stay stable for 1.5 destination periods at the slowest destination clock.
-- A level meets it by being held, so `cdc_sync` is enough. An event must also arrive exactly once.
-- Slow to fast, the clocks meet the rule when the destination is at least 1.5× faster at every corner; an edge detector then counts each event once.
-- Fast to slow, the designer meets it with pulse width (stretching) or event spacing (toggle). A 1.0× pulse is not enough, and a DVFS step can break either one silently.
-- A req/ack handshake meets the rule by construction and never drops an event, at 6 destination cycles per event (4-phase) or 3 (2-phase).
-- Events that can come back to back can't meet the rule at all: count them (Gray code) or store them (FIFO).
+- Decide first whether the signal is a level or an event. A level needs `cdc_sync`; an event must arrive once.
+- Slow to fast, a synchronizer plus edge detector works only when the destination is at least 1.5× faster at every corner.
+- Fast to slow, a 1.0× pulse is not safe because it can hit setup on one edge and hold on the next; open-loop fixes require at least 1.5 destination periods at the slowest clock.
+- A toggle synchronizer removes the stretch counter, but events closer than 1.5 destination periods cancel and both are lost.
+- A req/ack handshake never drops an event under DVFS or clock gating, at 6 destination cycles per event (4-phase) or 3 (2-phase).
