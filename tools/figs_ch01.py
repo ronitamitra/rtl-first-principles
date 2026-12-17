@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Generate the chapter-1 figures.  Run: python3 tools/figs_ch01.py -> cdc/figures/ch01_*.svg"""
+"""Generate the chapter-1 figures.  Run: python3 tools/figs_ch01.py -> cdc/01-clock-sources/figures/ch01_*.svg"""
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from svgfig import *  # noqa: F401,F403
+OUT = chapter_out(1)
 
 
 # ---------------------------------------------------------------- figure 1: launch -> capture

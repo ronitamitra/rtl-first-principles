@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the chapter-3 figures.  Run: python3 tools/figs_ch03.py -> cdc/figures/ch03_*.svg
+"""Generate the chapter-3 figures.  Run: python3 tools/figs_ch03.py -> cdc/03-functional-cdc-bugs/figures/ch03_*.svg
 
 Colours follow chapter 2: orange = source domain, blue = destination domain.
 """
@@ -8,6 +8,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from svgfig import *  # noqa: F401,F403
+OUT = chapter_out(3)
 
 SRC, DST = CLK_B, CLK_A
 LABEL_X = 138

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""Generate the chapter-2 figures.  Run: python3 tools/figs_ch02.py -> cdc/figures/ch02_*.svg"""
+"""Generate the chapter-2 figures.  Run: python3 tools/figs_ch02.py -> cdc/02-metastability/figures/ch02_*.svg"""
 import math
 import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from svgfig import *  # noqa: F401,F403
+OUT = chapter_out(2)
 
 
 def inverter(x, y, size=34, direction=1, color=INK):

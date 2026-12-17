@@ -1,6 +1,6 @@
 # Interview angles: 03 Functional CDC bugs
 
-Companion to [chapter 3](../03_functional_cdc_bugs.md).
+Companion to [chapter 3](README.md).
 
 ## Mental anchor
 

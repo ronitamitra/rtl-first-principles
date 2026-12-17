@@ -6,7 +6,17 @@ Every figure has a white background so it reads the same in light and dark theme
 import math
 import os
 
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cdc", "figures")
+CDC = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "cdc")
+OUT = os.path.join(CDC, "figures")   # legacy flat folder, for chapters not yet moved
+
+
+def chapter_out(n):
+    """Figures folder of chapter n: cdc/NN-<topic>/figures."""
+    import glob
+    hits = glob.glob(os.path.join(CDC, f"{n:02d}-*", ""))
+    if len(hits) != 1:
+        raise SystemExit(f"expected one cdc/{n:02d}-* folder, found {len(hits)}")
+    return os.path.join(hits[0], "figures")
 
 # palette
 INK, MUTED, GRID = "#1f2937", "#6b7280", "#e5e7eb"

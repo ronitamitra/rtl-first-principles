@@ -1,6 +1,6 @@
 # Interview angles: 04 Synchronizers
 
-Companion to [chapter 4](../04_synchronizers.md).
+Companion to [chapter 4](README.md).
 
 ## Mental anchor
 

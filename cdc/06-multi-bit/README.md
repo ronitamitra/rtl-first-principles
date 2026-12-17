@@ -1,6 +1,6 @@
 # 06 — Multi-bit crossings
 
-**Run it:** `make -C sim ch06` ([MCP](rtl/cdc_mcp.sv), [Gray](rtl/cdc_gray_sync.sv), [testbench](tb/tb_cdc_multi_bit.sv))
+**Run it:** `make -C sim ch06` ([MCP](../rtl/cdc_mcp.sv), [Gray](../rtl/cdc_gray_sync.sv), [testbench](../tb/tb_cdc_multi_bit.sv))
 
 A single bit needs one synchronizer (chapter 4) and the right event structure (chapter 5). A bus needs
 more: a 2-flop synchronizer (2FF) on every bit delivers 32 clean bits that may not belong to the same
@@ -19,7 +19,7 @@ When several bits change on the same source edge and a destination edge lands in
 window, each bit's first flop (FF1) resolves to old or new on its own (chapter 2). With k bits changing,
 the destination can capture any of 2^k combinations:
 
-![Counter steps 7 to 8; a destination edge between bit arrivals captures 1110 = 14](figures/ch03_bus_skew.svg)
+![Counter steps 7 to 8; a destination edge between bit arrivals captures 1110 = 14](../03-functional-cdc-bugs/figures/ch03_bus_skew.svg)
 
 Matching wire lengths doesn't fix it: even with zero skew every FF1 decides alone. The testbench runs
 the counter with zero skew and still reads values it never held (§6.5).
@@ -111,7 +111,7 @@ acknowledge reaches the source the load has already happened, at any clock ratio
 
 ![Schematic: data_hold with a recirculating mux and the req_s toggle in clk_dma, req1/req2 and ack_d in clk_cpu, the pulse_d XOR selecting the data_d mux, and ack1/ack2 back in clk_dma feeding the ready_s XNOR. Waveform: data_hold stays W0 until ack_s returns; data_d loads W0 at 23 ns and W1 at 53 ns](figures/ch06_mcp.svg)
 
-[`cdc_mcp`](rtl/cdc_mcp.sv) is the 2-phase handshake of chapter 5 plus two data registers:
+[`cdc_mcp`](../rtl/cdc_mcp.sv) is the 2-phase handshake of chapter 5 plus two data registers:
 
 ```systemverilog
 always @(posedge clk_s)                       // source: toggle req and hold the word

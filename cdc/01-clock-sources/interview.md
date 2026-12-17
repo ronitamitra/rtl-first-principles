@@ -1,6 +1,6 @@
 # Interview angles: 01 Why a chip has multiple clock sources
 
-Companion to [chapter 1](../01_clock_sources.md).
+Companion to [chapter 1](README.md).
 
 ## Mental anchor
 

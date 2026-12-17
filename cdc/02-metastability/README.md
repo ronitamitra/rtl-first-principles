@@ -77,7 +77,7 @@ many flops the synchronizer needs.
 2. Calculate MTBF for a 2FF at the worst corner, usually the lowest voltage.
 3. If it misses the target, add a flop and calculate again.
 
-For a 3 GHz destination clock and the example cell in [`tools/mtbf.py`](../tools/mtbf.py):
+For a 3 GHz destination clock and the example cell in [`tools/mtbf.py`](../../tools/mtbf.py):
 
 | Flops | MTBF of one synchronizer | MTBF of 10 million synchronizers | Meets 1,000 years? |
 |---|---|---|---|

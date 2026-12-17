@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the chapter-5 figures.  Run: python3 tools/figs_ch05.py -> cdc/figures/ch05_*.svg
+"""Generate the chapter-5 figures.  Run: python3 tools/figs_ch05.py -> cdc/05-single-bit/figures/ch05_*.svg
 
 Each figure is a gate-level schematic (flops and gates, dashed domain boundary) over its waveform,
 in the style of Cummings, SNUG 2008: Fig 8-10 (fast pulse, marginal pulse, stretched pulse),
@@ -12,6 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from svgfig import *  # noqa: F401,F403
+OUT = chapter_out(5)
 
 SRC, DST = CLK_B, CLK_A
 SRC_TINT, DST_TINT = "#fff7ed", "#eff6ff"

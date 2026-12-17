@@ -1,6 +1,6 @@
 # 03 — Functional CDC bugs: when the signal is clean but the design is still wrong
 
-**Run it:** `make -C sim ch03` ([testbench](tb/tb_cdc_failures.sv))
+**Run it:** `make -C sim ch03` ([testbench](../tb/tb_cdc_failures.sv))
 
 A synchronizer gives the destination a clean 0 or 1 (chapter 2). It doesn't promise that the 0 or 1
 means what the source intended. A clock domain crossing (CDC) can have a correct 2-flop synchronizer

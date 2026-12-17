@@ -1,6 +1,6 @@
 # 05 — Single-bit crossings
 
-**Run it:** `make -C sim ch05` ([RTL](rtl/cdc_pulse_sync.sv), [handshake](rtl/cdc_handshake.sv), [testbench](tb/tb_cdc_single_bit.sv))
+**Run it:** `make -C sim ch05` ([RTL](../rtl/cdc_pulse_sync.sv), [handshake](../rtl/cdc_handshake.sv), [testbench](../tb/tb_cdc_single_bit.sv))
 
 A synchronizer (chapter 4) carries a level safely. Many single-bit crossings carry events instead: an
 interrupt, a "start", a "done". The receiver must see each event exactly once, and whether a plain
@@ -102,7 +102,7 @@ always @(posedge clk_d or negedge rst_d_n)          // destination: either edge 
 assign pulse_d = tog_d ^ tog_d_q;
 ```
 
-The DMA sends 1000 one-cycle `done` pulses through [`cdc_pulse_sync`](rtl/cdc_pulse_sync.sv) to the
+The DMA sends 1000 one-cycle `done` pulses through [`cdc_pulse_sync`](../rtl/cdc_pulse_sync.sv) to the
 100 MHz CPU:
 
 | Event spacing | In CPU periods | Received of 1000 |
@@ -139,7 +139,7 @@ handshake treats every toggle as an event, carrying one event per round trip ins
 Each toggle round trip (2-phase) costs about 3 CPU cycles: 2 to synchronize the request and 1 for the
 acknowledge flop, with the faster DMA-side return synchronizer mostly hidden inside those CPU cycles.
 A 4-phase handshake takes two round trips (6 CPU cycles). Sending 1000 events through
-[`cdc_handshake`](rtl/cdc_handshake.sv) as fast as `busy` allows:
+[`cdc_handshake`](../rtl/cdc_handshake.sv) as fast as `busy` allows:
 
 | Handshake | CPU clock | Received of 1000 | Time per event |
 |---|---|---|---|

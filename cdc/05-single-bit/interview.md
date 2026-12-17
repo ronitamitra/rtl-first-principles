@@ -1,6 +1,6 @@
 # Interview angles: 05 Single-bit crossings
 
-Companion to [chapter 5](../05_single_bit.md).
+Companion to [chapter 5](README.md).
 
 ## Mental anchor
 

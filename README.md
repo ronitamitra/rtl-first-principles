@@ -8,22 +8,22 @@ clock's signal can fail, what each standard structure costs in timing, power and
 prove it works. New to CDC? Start with
 [what a CDC is and why interviewers ask about it](cdc/README.md).
 
-![Metastable events per synchronizer stage, measured in simulation against the MTBF formula](cdc/figures/ch04_measured.svg)
+![Metastable events per synchronizer stage, measured in simulation against the MTBF formula](cdc/04-synchronizers/figures/ch04_measured.svg)
 
 *A synchronizer stage model, run for one million cycles: each stage divides the failure count by
 the factor the mean-time-between-failures (MTBF) formula predicts, and 0.4 ns of logic between stages costs 7×
-([chapter 4](cdc/04_synchronizers.md)).*
+([chapter 4](cdc/04-synchronizers/)).*
 
 ## What's here now
 
 | # | Chapter | The question it answers | Read | Run it |
 |---|---|---|---|---|
-| 1 | [Clock sources](cdc/01_clock_sources.md) | Why does an SoC have dozens of clocks, and which pairs need CDC hardware? | 12 min | — |
-| 2 | [Metastability](cdc/02_metastability_mtbf.md) | Why can't metastability be prevented, and how rare must failures be? | 8 min | `python3 tools/mtbf.py` |
-| 3 | [Functional CDC bugs](cdc/03_functional_cdc_bugs.md) | What still breaks with a synchronizer in place, and why does RTL simulation pass? | 7 min | `make -C sim ch03` |
-| 4 | [Synchronizers](cdc/04_synchronizers.md) | What does each stage buy, how many are enough, and what can implementation break? | 10 min | `make -C sim ch04` |
-| 5 | [Single-bit crossings](cdc/05_single_bit.md) | How does an event cross exactly once, slow to fast and fast to slow? | 8 min | `make -C sim ch05` |
-| 6 | [Multi-bit crossings](cdc/06_multi_bit.md) | How does a bus cross without the destination reading a value that never existed? | 10 min | `make -C sim ch06` |
+| 1 | [Clock sources](cdc/01-clock-sources/) | Why does an SoC have dozens of clocks, and which pairs need CDC hardware? | 12 min | — |
+| 2 | [Metastability](cdc/02-metastability/) | Why can't metastability be prevented, and how rare must failures be? | 8 min | `python3 tools/mtbf.py` |
+| 3 | [Functional CDC bugs](cdc/03-functional-cdc-bugs/) | What still breaks with a synchronizer in place, and why does RTL simulation pass? | 7 min | `make -C sim ch03` |
+| 4 | [Synchronizers](cdc/04-synchronizers/) | What does each stage buy, how many are enough, and what can implementation break? | 10 min | `make -C sim ch04` |
+| 5 | [Single-bit crossings](cdc/05-single-bit/) | How does an event cross exactly once, slow to fast and fast to slow? | 8 min | `make -C sim ch05` |
+| 6 | [Multi-bit crossings](cdc/06-multi-bit/) | How does a bus cross without the destination reading a value that never existed? | 10 min | `make -C sim ch06` |
 
 The full CDC + RDC series (9 chapters) is in [cdc/README.md](cdc/README.md).
 
@@ -62,7 +62,7 @@ lint: OK (cdc_gray_sync, 8 bits: 8 Gray flops + 8 x 2 synchronizer flops = 24)
 
 | Folder | Contents |
 |---|---|
-| `cdc/` | Chapters and their figures |
+| `cdc/NN-topic/` | One folder per chapter: the chapter (`README.md`), its figures and interview Q&A |
 | `cdc/rtl/` | Synthesizable reference RTL |
 | `cdc/tb/` | Self-checking testbenches and simulation models |
 | `sim/` | Simulation and lint targets |

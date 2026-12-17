@@ -1,6 +1,6 @@
 # 04 — Synchronizers
 
-**Run it:** `make -C sim ch04` ([RTL](rtl/cdc_sync.sv), [testbench](tb/tb_cdc_sync.sv))
+**Run it:** `make -C sim ch04` ([RTL](../rtl/cdc_sync.sv), [testbench](../tb/tb_cdc_sync.sv))
 
 Every single-bit asynchronous crossing on a system-on-chip (SoC) lands on a synchronizer. It is the
 smallest clock domain crossing (CDC) structure, and pulse synchronizers, handshakes and asynchronous
@@ -68,8 +68,8 @@ cdc_sync #(.STAGES(3), .RESET_VAL(1'b1)) u_cdc_dma_idle (.clk(clk_cpu), .rst_n(r
 ```
 
 `cdc_sync` has no width parameter, because it must never be used per bit of a bus. Each stage is a
-separate module, so the file list can swap the [plain flop](rtl/cdc_sync_ff.sv) for a library
-synchronizer cell or for the [metastability model](tb/cdc_sync_ff_model.sv).
+separate module, so the file list can swap the [plain flop](../rtl/cdc_sync_ff.sv) for a library
+synchronizer cell or for the [metastability model](../tb/cdc_sync_ff_model.sv).
 
 > **Common mistake:** writing the synchronizer inline, as `always @(posedge clk) {s2, s1} <= {s1, d};`.
 > It works, but the CDC checker, synthesis and constraint scripts can't find every copy by one name.

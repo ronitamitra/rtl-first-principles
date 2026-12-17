@@ -1,6 +1,6 @@
 # Interview angles: 02 Metastability
 
-Companion to [chapter 2](../02_metastability_mtbf.md).
+Companion to [chapter 2](README.md).
 
 ## Mental anchor
 

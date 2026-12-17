@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the chapter-6 figures.  Run: python3 tools/figs_ch06.py -> cdc/figures/ch06_*.svg
+"""Generate the chapter-6 figures.  Run: python3 tools/figs_ch06.py -> cdc/06-multi-bit/figures/ch06_*.svg
 
 Gate-level schematic over the waveform, in the style of Cummings, SNUG 2008, section 5:
 Fig 12-15 (consolidation), Fig 18-22 (MCP formulation with toggle enable and acknowledge),
@@ -12,6 +12,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from svgfig import *  # noqa: F401,F403
+OUT = chapter_out(6)
 from figs_ch05 import SRC, DST, SRC_TINT, DST_TINT, LABEL_X, window, badge, region, net, sync2  # noqa: E402
 
 DATA_FILL = "#dbeafe"
