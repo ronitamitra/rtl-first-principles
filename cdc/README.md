@@ -34,8 +34,8 @@ and how to check each one with a testbench or script.
 | # | Chapter | The question it answers | Read | Run it | Interview |
 |---|---|---|---|---|---|
 | 5 | [Single-bit crossings](05-single-bit/) | How does an event cross exactly once, slow to fast and fast to slow? | 8 min | [`make -C sim ch05`](tb/tb_cdc_single_bit.sv) | [Q&A](05-single-bit/interview.md) |
-| 6 | [Multi-bit crossings](06-multi-bit/) | How does a bus cross without the destination reading a value that never existed? | 10 min | [`make -C sim ch06`](tb/tb_cdc_multi_bit.sv) | — |
-| 7 | [Asynchronous FIFO](07-async-fifo/) | How does a stream cross at full rate, and how deep must the FIFO be? | 9 min | [`make -C sim ch07`](tb/tb_cdc_async_fifo.sv) | — |
+| 6 | [Multi-bit crossings](06-multi-bit/) | How does a bus cross without the destination reading a value that never existed? | 10 min | [`make -C sim ch06`](tb/tb_cdc_multi_bit.sv) | [Q&A](06-multi-bit/interview.md) |
+| 7 | [Asynchronous FIFO](07-async-fifo/) | How does a stream cross at full rate, and how deep must the FIFO be? | 9 min | [`make -C sim ch07`](tb/tb_cdc_async_fifo.sv) | [Q&A](07-async-fifo/interview.md) |
 
 ### Part 3 · Resets and signoff (planned)
 
