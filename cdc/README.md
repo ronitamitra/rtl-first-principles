@@ -27,7 +27,7 @@ and how to check each one with a testbench or script.
 | 1 | [Clock sources](01_clock_sources.md) | Why does an SoC have dozens of clocks, and which pairs need CDC hardware? | 12 min | — |
 | 2 | [Metastability](02_metastability_mtbf.md) | Why can't metastability be prevented, and how rare must failures be? | 8 min | [`mtbf.py`](../tools/mtbf.py) |
 | 3 | [Functional CDC bugs](03_functional_cdc_bugs.md) | What still breaks with a synchronizer in place, and why does RTL simulation pass? | 7 min | [`make -C sim ch03`](tb/tb_cdc_failures.sv) |
-| 4 | [Synchronizers](04_synchronizers.md) | What does each stage buy, how many are enough, and what can implementation break? | 14 min | [`make -C sim ch04`](tb/tb_cdc_sync.sv) |
+| 4 | [Synchronizers](04_synchronizers.md) | What does each stage buy, how many are enough, and what can implementation break? | 10 min | [`make -C sim ch04`](tb/tb_cdc_sync.sv) |
 
 ### Part 2 · Crossing structures (next)
 
