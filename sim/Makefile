@@ -8,15 +8,16 @@ BUILD    := build
 RTL      := ../cdc/rtl
 TB       := ../cdc/tb
 
-.PHONY: all list ch03 ch03-rtl ch03-phys ch04 ch04-rtl ch04-meta ch05 ch05-rtl ch05-meta ch06 ch06-rtl ch06-meta lint clean
+.PHONY: all list ch03 ch03-rtl ch03-phys ch04 ch04-rtl ch04-meta ch05 ch05-rtl ch05-meta ch06 ch06-rtl ch06-meta ch07 ch07-rtl ch07-meta lint clean
 
-all: ch03 ch04 ch05 ch06 lint
+all: ch03 ch04 ch05 ch06 ch07 lint
 
 list:
 	@echo "ch03   Chapter 3: functional CDC bugs, zero-delay RTL vs physical model"
 	@echo "ch04   Chapter 4: synchronizer, plain RTL vs metastability model (~15 s)"
 	@echo "ch05   Chapter 5: pulse width, toggle synchronizer, handshakes, both builds"
 	@echo "ch06   Chapter 6: binary vs Gray counter, MCP with ack, held bus without ack, both builds"
+	@echo "ch07   Chapter 7: async FIFO at four clock ratios, binary-pointer mistake, depth sizing, both builds"
 	@echo "lint   Yosys synthesis check of cdc/rtl (structure asserted)"
 	@echo "all    everything above"
 
@@ -72,6 +73,20 @@ ch06-meta: | $(BUILD)
 	  $(CH06_RTL) $(TB)/cdc_sync_ff_model.sv $(TB)/tb_cdc_multi_bit.sv
 	$(VVP) -n $(BUILD)/ch06_meta.vvp
 
+# Chapter 7: asynchronous FIFO, plain flops and the chapter-4 metastability model
+CH07_RTL := $(RTL)/cdc_sync.sv $(RTL)/cdc_async_fifo.sv
+ch07: ch07-rtl ch07-meta
+
+ch07-rtl: | $(BUILD)
+	$(IVERILOG) $(FLAGS) -o $(BUILD)/ch07_rtl.vvp \
+	  $(CH07_RTL) $(RTL)/cdc_sync_ff.sv $(TB)/tb_cdc_async_fifo.sv
+	$(VVP) -n $(BUILD)/ch07_rtl.vvp
+
+ch07-meta: | $(BUILD)
+	$(IVERILOG) $(FLAGS) -DMETA_MODEL -o $(BUILD)/ch07_meta.vvp \
+	  $(CH07_RTL) $(TB)/cdc_sync_ff_model.sv $(TB)/tb_cdc_async_fifo.sv
+	$(VVP) -n $(BUILD)/ch07_meta.vvp
+
 lint:
 	$(YOSYS) -q -p 'read_verilog -sv $(RTL)/cdc_sync_ff.sv $(RTL)/cdc_sync.sv; \
 	  hierarchy -check -top cdc_sync; synth -flatten -top cdc_sync; \
@@ -96,6 +111,10 @@ lint:
 	  chparam -set W 8 cdc_gray_sync; hierarchy -check -top cdc_gray_sync; synth -flatten -top cdc_gray_sync; \
 	  select -assert-count 24 t:*DFF*'
 	@echo "lint: OK (cdc_gray_sync, 8 bits: 8 Gray flops + 8 x 2 synchronizer flops = 24)"
+	$(YOSYS) -q -p 'read_verilog -sv $(RTL)/cdc_sync_ff.sv $(CH07_RTL); \
+	  chparam -set W 32 -set AW 4 cdc_async_fifo; hierarchy -check -top cdc_async_fifo; \
+	  synth -flatten -top cdc_async_fifo; select -assert-count 552 t:*DFF*'
+	@echo "lint: OK (cdc_async_fifo, 16 x 32: 512 RAM + 2 x (5 binary + 4 Gray, MSB shared) + 2 flags + 2 x 5 x 2 sync = 552)"
 
 $(BUILD):
 	mkdir -p $(BUILD)

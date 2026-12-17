@@ -18,7 +18,7 @@ and how to check each one with a testbench or script.
 
 ## Chapters
 
-**Progress:** 6 of 9 chapters written. Read them in order.
+**Progress:** 7 of 9 chapters written. Read them in order.
 
 ### Part 1 · Foundations (written)
 
@@ -29,16 +29,13 @@ and how to check each one with a testbench or script.
 | 3 | [Functional CDC bugs](03-functional-cdc-bugs/) | What still breaks with a synchronizer in place, and why does RTL simulation pass? | 7 min | [`make -C sim ch03`](tb/tb_cdc_failures.sv) | [Q&A](03-functional-cdc-bugs/interview.md) |
 | 4 | [Synchronizers](04-synchronizers/) | What does each stage buy, how many are enough, and what can implementation break? | 10 min | [`make -C sim ch04`](tb/tb_cdc_sync.sv) | [Q&A](04-synchronizers/interview.md) |
 
-### Part 2 · Crossing structures (in progress)
+### Part 2 · Crossing structures (written)
 
 | # | Chapter | The question it answers | Read | Run it | Interview |
 |---|---|---|---|---|---|
 | 5 | [Single-bit crossings](05-single-bit/) | How does an event cross exactly once, slow to fast and fast to slow? | 8 min | [`make -C sim ch05`](tb/tb_cdc_single_bit.sv) | [Q&A](05-single-bit/interview.md) |
 | 6 | [Multi-bit crossings](06-multi-bit/) | How does a bus cross without the destination reading a value that never existed? | 10 min | [`make -C sim ch06`](tb/tb_cdc_multi_bit.sv) | — |
-
-| # | Chapter | Covers |
-|---|---|---|
-| 7 | Asynchronous FIFO | Gray pointers · full/empty flags · depth calculation |
+| 7 | [Asynchronous FIFO](07-async-fifo/) | How does a stream cross at full rate, and how deep must the FIFO be? | 9 min | [`make -C sim ch07`](tb/tb_cdc_async_fifo.sv) | — |
 
 ### Part 3 · Resets and signoff (planned)
 
